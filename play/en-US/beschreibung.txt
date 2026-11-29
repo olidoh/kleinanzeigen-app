@@ -1,0 +1,23 @@
+Verkora turns a few photos into a ready-to-post sales listing.
+
+How it works
+• Take photos with the camera or pick them from the gallery
+• Optionally add details the photos don't show, e.g. defects, age or what's included
+• The AI suggests title, description, price, category and condition
+• Review and edit everything – then hand it over to the Kleinanzeigen app or list it directly on eBay
+
+Features
+• Handover to Kleinanzeigen: text to the clipboard, photos shared with the official app. Your Kleinanzeigen login stays untouched.
+• eBay: sign in with your own eBay account, fixed-price listing via eBay's official interfaces
+• My listings: all drafts with photos saved on the phone, edit and publish later
+• Your own style, e.g. "always informal, no emojis"
+• Free choice of AI provider: Claude (Anthropic), Mistral, Langdock, OpenAI or another compatible service
+
+What you need
+Your own API key for the chosen AI provider. It is stored encrypted on the device and sent only to that provider. Verkora has no server of its own.
+
+Transparency
+Texts are created with AI and marked as an AI draft. Optionally, Verkora adds a note to the description that the text was created with AI assistance. Review every draft before publishing.
+
+The app is in German and made for the German marketplaces Kleinanzeigen and ebay.de.
+Verkora is not an app by Kleinanzeigen or eBay and is not affiliated with these companies.
