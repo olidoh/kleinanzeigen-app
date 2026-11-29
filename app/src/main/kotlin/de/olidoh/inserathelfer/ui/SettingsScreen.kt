@@ -28,7 +28,9 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import de.olidoh.inserathelfer.core.AiProvenance
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -185,6 +187,26 @@ fun SettingsScreen(vm: ListingViewModel) {
                 enabled = styleInput.trim() != vm.styleGuide,
                 modifier = Modifier.fillMaxWidth(),
             ) { Text("Vorgabe speichern") }
+
+            HorizontalDivider()
+            Text("Transparenz", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "Texte aus Verkora sind KI-generiert und werden nach der EU-KI-Verordnung (Art. 50) maschinenlesbar " +
+                    "gekennzeichnet: im gespeicherten Entwurf, in der Zwischenablage und als unsichtbarer Vermerk in " +
+                    "der eBay-Beschreibung. Zusätzlich kannst du einen sichtbaren Hinweis anhängen.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+            var discloseDefault by remember { mutableStateOf(vm.settings.discloseAiByDefault) }
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.weight(1f)) {
+                    Text("KI-Hinweis standardmäßig anhängen", style = MaterialTheme.typography.titleSmall)
+                    Text("„${AiProvenance.DISCLOSURE_TEXT}“ – je Anzeige in der Prüfansicht änderbar.", style = MaterialTheme.typography.bodySmall)
+                }
+                Switch(checked = discloseDefault, onCheckedChange = {
+                    discloseDefault = it
+                    vm.changeDiscloseAiDefault(it)
+                })
+            }
 
             EbaySection(vm)
 

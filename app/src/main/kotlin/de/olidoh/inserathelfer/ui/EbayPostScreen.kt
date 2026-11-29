@@ -59,7 +59,8 @@ import de.olidoh.inserathelfer.core.ebay.EbayPolicy
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EbayPostScreen(vm: ListingViewModel) {
-    val draft = vm.draft ?: return
+    // Veröffentlicht wird der Entwurf samt KI-Hinweis, falls eingeschaltet.
+    val draft = vm.publishDraft ?: return
     val flow = vm.ebay
     val context = LocalContext.current
     var showOptional by remember { mutableStateOf(false) }

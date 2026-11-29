@@ -57,6 +57,22 @@ Die Schlüssel werden je Anbieter mit einem AES-Schlüssel aus dem Android Keyst
 gespeichert, nicht gesichert und nur an den jeweiligen Anbieter gesendet. Es gibt keinen eigenen Server.
 Pro Anfrage gehen höchstens 5 Fotos mit, auf 1568 px verkleinert.
 
+## Kennzeichnung nach EU-KI-Verordnung (Art. 50)
+
+Verkora ist Anbieter eines KI-Systems, das Text erzeugt. Seit dem 2. August 2026 müssen solche Ausgaben
+maschinenlesbar als KI-generiert gekennzeichnet sein (Art. 50 Abs. 2 KI-VO). Umsetzung (`core/AiProvenance.kt`):
+
+| Stelle | Kennzeichnung |
+|---|---|
+| Gespeicherte Anzeige (`listing.json`) | Objekt `aiProvenance`: Anbieter, Modell, Zeitpunkt, App-Version, `editedByUser`, IPTC `digitalSourceType` |
+| Zwischenablage, Teilen | Extras `de.olidoh.verkora.AI_GENERATED`, `…DIGITAL_SOURCE_TYPE`, `…AI_PROVENANCE` |
+| eBay-Beschreibung | HTML-Kommentar `<!-- ai-generated: true; … -->` |
+| Prüfansicht | sichtbare Kennzeichnung „KI-Entwurf“ mit Anbieter und Modell |
+| Beschreibung (optional) | Hinweis „Dieser Anzeigentext wurde mit KI-Unterstützung erstellt.“, voreingestellt an, je Anzeige und in den Einstellungen abschaltbar |
+
+Quelltyp nach IPTC: `trainedAlgorithmicMedia`, nach Bearbeitung durch den Nutzer `compositeWithTrainedAlgorithmicMedia`.
+Fotos werden nicht gekennzeichnet; sie stammen vom Nutzer.
+
 ## Aufbau
 
 | Modul | Inhalt |

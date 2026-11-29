@@ -60,7 +60,8 @@ import de.olidoh.inserathelfer.share.KleinanzeigenWebFiller
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun PostScreen(vm: ListingViewModel) {
-    val draft = vm.draft ?: return
+    // Ins Formular kommt der Entwurf samt KI-Hinweis, falls eingeschaltet.
+    val draft = vm.publishDraft ?: return
     var progress by remember { mutableStateOf(0) }
     var status by remember { mutableStateOf("Kleinanzeigen wird geladen …") }
     var webView by remember { mutableStateOf<WebView?>(null) }

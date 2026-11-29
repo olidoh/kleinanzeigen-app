@@ -1,5 +1,6 @@
 package de.olidoh.inserathelfer.core.ebay
 
+import de.olidoh.inserathelfer.core.AiProvenance
 import de.olidoh.inserathelfer.core.ListingDraft
 import de.olidoh.inserathelfer.core.PriceType
 
@@ -61,12 +62,15 @@ object EbayMapping {
 
     fun bestOffer(draft: ListingDraft): Boolean = draft.priceType == PriceType.NEGOTIABLE
 
-    /** eBay zeigt die Beschreibung als HTML an; Zeilenumbrüche bleiben so erhalten. */
-    fun descriptionHtml(text: String): String =
+    /**
+     * eBay zeigt die Beschreibung als HTML an; Zeilenumbrüche bleiben so erhalten. Mit [provenance] wird der
+     * Text zusätzlich maschinenlesbar als KI-generiert markiert (HTML-Kommentar, Art. 50 Abs. 2 KI-VO).
+     */
+    fun descriptionHtml(text: String, provenance: AiProvenance? = null): String =
         text.trim()
             .replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
             .replace("\r\n", "\n")
-            .replace("\n", "<br>")
+            .replace("\n", "<br>") + (provenance?.let { "\n" + it.htmlComment() } ?: "")
 
     internal fun inventoryItemJson(offer: EbayOffer): String {
         val item = buildMap {

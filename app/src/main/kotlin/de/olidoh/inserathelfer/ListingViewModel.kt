@@ -9,12 +9,14 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import de.olidoh.inserathelfer.core.AiConfig
+import de.olidoh.inserathelfer.core.AiProvenance
 import de.olidoh.inserathelfer.core.AiProvider
 import de.olidoh.inserathelfer.core.ListingDraft
 import de.olidoh.inserathelfer.core.ListingException
 import de.olidoh.inserathelfer.core.ListingGenerator
 import de.olidoh.inserathelfer.core.ListingStore
 import de.olidoh.inserathelfer.core.SavedListing
+import de.olidoh.inserathelfer.core.withDisclosure
 import de.olidoh.inserathelfer.core.EbayPublication
 import de.olidoh.inserathelfer.core.ebay.EbayPublishResult
 import de.olidoh.inserathelfer.data.AiSettings
@@ -44,6 +46,27 @@ class ListingViewModel(app: Application) : AndroidViewModel(app) {
     val photos = mutableStateListOf<File>()
     var sellerNotes by mutableStateOf("")
     var draft by mutableStateOf<ListingDraft?>(null)
+
+    /** Herkunftsvermerk des aktuellen KI-Texts (Art. 50 Abs. 2 KI-VO). */
+    var provenance by mutableStateOf<AiProvenance?>(null)
+        private set
+
+    /** Sichtbaren Hinweis „mit KI-Unterstützung erstellt“ an die Beschreibung anhängen. */
+    var discloseAi by mutableStateOf(settings.discloseAiByDefault)
+        private set
+
+    /** Entwurf so, wie er veröffentlicht wird: mit KI-Hinweis, wenn eingeschaltet. */
+    val publishDraft: ListingDraft? get() = draft?.withDisclosure(discloseAi)
+
+    fun changeDiscloseAi(on: Boolean) {
+        discloseAi = on
+        current = current?.copy(discloseAi = on)?.also(::persist)
+    }
+
+    fun changeDiscloseAiDefault(on: Boolean) {
+        settings.discloseAiByDefault = on
+    }
+
     var isGenerating by mutableStateOf(false)
         private set
     var error by mutableStateOf<String?>(null)
@@ -100,9 +123,9 @@ class ListingViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun openEbayPost() {
-        val d = draft ?: return
+        val d = publishDraft ?: return
         val saved = current?.ebay?.let { EbayPublishResult(it.listingId, it.url, emptyList()) }
-        ebay.prepare(current?.id ?: "neu", d, saved)
+        ebay.prepare(current?.id ?: "neu", d, saved, provenance ?: fallbackProvenance())
         screen = Screen.EBAY_POST
     }
 
@@ -175,6 +198,8 @@ class ListingViewModel(app: Application) : AndroidViewModel(app) {
         val images = photos.toList()
         val notes = sellerNotes
         val style = styleGuide
+        val made = AiProvenance(config.provider.label, config.model, System.currentTimeMillis(), BuildConfig.VERSION_NAME)
+        val disclose = discloseAi
         viewModelScope.launch {
             try {
                 val generated = withContext(Dispatchers.IO) {
@@ -182,13 +207,14 @@ class ListingViewModel(app: Application) : AndroidViewModel(app) {
                     ListingGenerator.create(config).generate(jpegs, notes, style)
                 }
                 draft = generated
+                provenance = made
                 openedFromHistory = false
                 current = withContext(storeDispatcher) {
                     val existing = current
                     if (existing != null && existing.photos == images) {
-                        existing.copy(draft = generated, sellerNotes = notes).also(store::update)
+                        existing.copy(draft = generated, sellerNotes = notes, aiProvenance = made).also(store::update)
                     } else {
-                        runCatching { store.create(generated, images, notes) }.getOrNull()
+                        runCatching { store.create(generated, images, notes, made, disclose) }.getOrNull()
                     }
                 }
                 // Ab jetzt mit den gespeicherten Kopien arbeiten, damit Titelbild-Wahl und Reihenfolge erhalten bleiben.
@@ -208,10 +234,22 @@ class ListingViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun updateDraft(transform: (ListingDraft) -> ListingDraft) {
-        val updated = draft?.let(transform) ?: return
+        val before = draft ?: return
+        val updated = transform(before)
         draft = updated
-        current = current?.copy(draft = updated)?.also(::persist)
+        // Geänderter Text gilt als vom Menschen nachbearbeitet (IPTC „composite“).
+        if (updated.title != before.title || updated.description != before.description) {
+            provenance = provenance?.copy(editedByUser = true)
+        }
+        current = current?.copy(draft = updated, aiProvenance = provenance ?: current?.aiProvenance)?.also(::persist)
     }
+
+    /** Für ältere gespeicherte Anzeigen ohne Vermerk: Der Text stammt trotzdem von der KI. */
+    private fun fallbackProvenance(): AiProvenance =
+        AiProvenance("unbekannt", "unbekannt", current?.createdAt ?: System.currentTimeMillis(), BuildConfig.VERSION_NAME, editedByUser = true)
+
+    /** Vermerk für Zwischenablage und Teilen. */
+    val provenanceForExport: AiProvenance get() = provenance ?: fallbackProvenance()
 
     private fun persist(listing: SavedListing) {
         viewModelScope.launch(storeDispatcher) { runCatching { store.update(listing) } }
@@ -249,6 +287,8 @@ class ListingViewModel(app: Application) : AndroidViewModel(app) {
         photos.addAll(listing.photos)
         sellerNotes = listing.sellerNotes
         draft = listing.draft
+        provenance = listing.aiProvenance
+        discloseAi = listing.discloseAi
         current = listing
         error = null
         openedFromHistory = true
@@ -277,6 +317,8 @@ class ListingViewModel(app: Application) : AndroidViewModel(app) {
         openedFromHistory = false
         sellerNotes = ""
         draft = null
+        provenance = null
+        discloseAi = settings.discloseAiByDefault
         error = null
         screen = Screen.CAPTURE
     }

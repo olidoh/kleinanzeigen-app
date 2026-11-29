@@ -16,6 +16,10 @@ data class SavedListing(
     val publishedAt: Long? = null,
     /** Angebot bei eBay, falls die Anzeige dort eingestellt wurde. */
     val ebay: EbayPublication? = null,
+    /** Herkunftsvermerk des KI-Texts (Art. 50 Abs. 2 KI-VO); null nur bei alten Einträgen. */
+    val aiProvenance: AiProvenance? = null,
+    /** Sichtbaren Hinweis „mit KI-Unterstützung erstellt“ an die Beschreibung anhängen. */
+    val discloseAi: Boolean = true,
 ) {
     val isPublished: Boolean get() = publishedAt != null
 }
@@ -32,13 +36,20 @@ class ListingStore(private val root: File, private val clock: () -> Long = Syste
     private val mapper = ObjectMapper()
 
     /** Speichert eine neue Anzeige und kopiert die Fotos in den Speicher. */
-    fun create(draft: ListingDraft, sourcePhotos: List<File>, sellerNotes: String = ""): SavedListing {
+    fun create(
+        draft: ListingDraft,
+        sourcePhotos: List<File>,
+        sellerNotes: String = "",
+        aiProvenance: AiProvenance? = null,
+        discloseAi: Boolean = true,
+    ): SavedListing {
         val id = UUID.randomUUID().toString()
         val photoDir = File(dir(id), PHOTO_DIR).apply { mkdirs() }
         val photos = sourcePhotos.filter(File::isFile).mapIndexed { i, src ->
             src.copyTo(File(photoDir, "foto_${i + 1}.jpg"), overwrite = true)
         }
-        return SavedListing(id, clock(), draft, photos, sellerNotes).also(::write)
+        return SavedListing(id, clock(), draft, photos, sellerNotes, aiProvenance = aiProvenance, discloseAi = discloseAi)
+            .also(::write)
     }
 
     /** Überschreibt Text, Notizen und Status einer gespeicherten Anzeige (die Fotos bleiben). */
@@ -74,6 +85,20 @@ class ListingStore(private val root: File, private val clock: () -> Long = Syste
             put("createdAt", listing.createdAt)
             listing.publishedAt?.let { put("publishedAt", it) }
             put("sellerNotes", listing.sellerNotes)
+            put("discloseAi", listing.discloseAi)
+            listing.aiProvenance?.let { a ->
+                putObject("aiProvenance").apply {
+                    put("aiGenerated", true)
+                    put("generator", "Verkora")
+                    put("appVersion", a.appVersion)
+                    put("provider", a.provider)
+                    put("model", a.model)
+                    put("generatedAt", a.generatedAt)
+                    put("generatedAtIso", a.generatedAtIso)
+                    put("editedByUser", a.editedByUser)
+                    put("digitalSourceType", a.digitalSourceType)
+                }
+            }
             listing.ebay?.let { e ->
                 putObject("ebay").apply {
                     put("listingId", e.listingId)
@@ -110,6 +135,16 @@ class ListingStore(private val root: File, private val clock: () -> Long = Syste
             createdAt = json.get("createdAt").asLong(),
             publishedAt = json.get("publishedAt")?.takeIf { !it.isNull }?.asLong(),
             sellerNotes = json.path("sellerNotes").asText(""),
+            discloseAi = json.path("discloseAi").asBoolean(true),
+            aiProvenance = json.get("aiProvenance")?.takeIf { it.isObject }?.let {
+                AiProvenance(
+                    provider = it.path("provider").asText(""),
+                    model = it.path("model").asText(""),
+                    generatedAt = it.path("generatedAt").asLong(0),
+                    appVersion = it.path("appVersion").asText(""),
+                    editedByUser = it.path("editedByUser").asBoolean(false),
+                )
+            },
             ebay = json.get("ebay")?.takeIf { it.isObject && it.path("listingId").asText("").isNotBlank() }?.let {
                 EbayPublication(it.path("listingId").asText(), it.path("url").asText(""), it.path("publishedAt").asLong(0))
             },

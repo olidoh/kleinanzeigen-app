@@ -18,7 +18,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -41,6 +44,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import de.olidoh.inserathelfer.ListingViewModel
 import de.olidoh.inserathelfer.Screen
+import de.olidoh.inserathelfer.core.AiProvenance
 import de.olidoh.inserathelfer.core.CONDITIONS
 import de.olidoh.inserathelfer.core.ListingDraft
 import de.olidoh.inserathelfer.core.PriceType
@@ -53,8 +57,9 @@ fun ReviewScreen(vm: ListingViewModel) {
     val draft = vm.draft ?: return
     val context = LocalContext.current
 
+    // Kopierte Texte tragen die Kennung „KI-generiert“ (Art. 50 Abs. 2 KI-VO).
     fun copy(label: String, text: String) {
-        KleinanzeigenHandoff.copyToClipboard(context, label, text)
+        KleinanzeigenHandoff.copyToClipboard(context, label, text, vm.provenanceForExport)
         Toast.makeText(context, "$label kopiert", Toast.LENGTH_SHORT).show()
     }
 
@@ -82,6 +87,8 @@ fun ReviewScreen(vm: ListingViewModel) {
         ) {
             PhotoRow(vm, removable = false, thumbSize = 88)
 
+            AiDraftNotice(vm.provenance)
+
             CopyableField(
                 label = "Titel (${draft.title.length}/${ListingDraft.MAX_TITLE_LENGTH})",
                 value = draft.title,
@@ -92,9 +99,19 @@ fun ReviewScreen(vm: ListingViewModel) {
                 label = "Beschreibung",
                 value = draft.description,
                 onChange = { v -> vm.updateDraft { it.copy(description = v.take(ListingDraft.MAX_DESCRIPTION_LENGTH)) } },
-                onCopy = { copy("Beschreibung", draft.description) },
+                onCopy = { copy("Beschreibung", vm.publishDraft?.description ?: draft.description) },
                 singleLine = false,
             )
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.weight(1f)) {
+                    Text("KI-Hinweis anhängen", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        "Fügt am Ende der Beschreibung hinzu: „${AiProvenance.DISCLOSURE_TEXT}“",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                Switch(checked = vm.discloseAi, onCheckedChange = vm::changeDiscloseAi)
+            }
 
             Text("Preis", style = MaterialTheme.typography.titleSmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -208,7 +225,10 @@ fun ReviewScreen(vm: ListingViewModel) {
 
             if (vm.platform == Platform.KLEINANZEIGEN) OutlinedButton(
                 onClick = {
-                    val result = KleinanzeigenHandoff.handOff(context, vm.photos.toList(), draft.title, draft.asShareText())
+                    val toPublish = vm.publishDraft ?: draft
+                    val result = KleinanzeigenHandoff.handOff(
+                        context, vm.photos.toList(), toPublish.title, toPublish.asShareText(), vm.provenanceForExport,
+                    )
                     val hint = when (result) {
                         KleinanzeigenHandoff.Result.SHARED_TO_APP ->
                             "Text ist in der Zwischenablage. In Kleinanzeigen einfügen und veröffentlichen."
@@ -250,4 +270,25 @@ private fun CopyableField(
         },
         modifier = Modifier.fillMaxWidth(),
     )
+}
+
+/** Sichtbare Kennzeichnung: Der Entwurf stammt von einer KI und sollte geprüft werden. */
+@Composable
+private fun AiDraftNotice(provenance: AiProvenance?) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        AssistChip(
+            onClick = {},
+            label = { Text("KI-Entwurf") },
+            leadingIcon = { Icon(Icons.Filled.AutoAwesome, contentDescription = null, Modifier.padding(0.dp)) },
+            colors = AssistChipDefaults.assistChipColors(),
+        )
+        Text(
+            buildString {
+                append("Titel, Beschreibung, Preis, Kategorie und Zustand hat eine KI vorgeschlagen")
+                provenance?.let { append(" (${it.provider}, ${it.model})") }
+                append(". Bitte prüfen und bei Bedarf anpassen, bevor du die Anzeige veröffentlichst.")
+            },
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
 }

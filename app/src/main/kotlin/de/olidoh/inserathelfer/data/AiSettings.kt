@@ -42,6 +42,11 @@ class AiSettings(context: Context) {
         get() = prefs.getString("style_guide", "").orEmpty()
         set(value) = prefs.edit().putString("style_guide", value.trim()).apply()
 
+    /** Voreinstellung: sichtbaren KI-Hinweis an neue Beschreibungen anhängen (Art. 50 KI-VO). */
+    var discloseAiByDefault: Boolean
+        get() = prefs.getBoolean("disclose_ai", true)
+        set(value) = prefs.edit().putBoolean("disclose_ai", value).apply()
+
     fun removeKey(provider: AiProvider) = keys.clear(provider.name)
 
     /** Konfiguration des gewählten Anbieters, oder null, wenn dafür noch kein Schlüssel hinterlegt ist. */

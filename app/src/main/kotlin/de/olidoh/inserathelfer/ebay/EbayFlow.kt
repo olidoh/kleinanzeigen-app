@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import de.olidoh.inserathelfer.core.AiProvenance
 import de.olidoh.inserathelfer.core.ListingDraft
 import de.olidoh.inserathelfer.core.ebay.EbayAspect
 import de.olidoh.inserathelfer.core.ebay.EbayAuth
@@ -164,8 +165,17 @@ class EbayFlow(val settings: EbaySettings, private val scope: CoroutineScope) {
     private var draftCondition = ""
     private var preparedFor: String? = null
 
+    /** Herkunftsvermerk des KI-Texts; landet als HTML-Kommentar in der eBay-Beschreibung. */
+    private var provenance: AiProvenance? = null
+
     /** Füllt die Angaben aus dem Entwurf vor und lädt Vorschläge von eBay. */
-    fun prepare(listingKey: String, draft: ListingDraft, previous: EbayPublishResult? = null) {
+    fun prepare(
+        listingKey: String,
+        draft: ListingDraft,
+        previous: EbayPublishResult? = null,
+        aiProvenance: AiProvenance? = null,
+    ) {
+        provenance = aiProvenance
         if (preparedFor == listingKey && error == null) return
         preparedFor = listingKey
         client = null
@@ -247,7 +257,7 @@ class EbayFlow(val settings: EbaySettings, private val scope: CoroutineScope) {
             val offer = EbayOffer(
                 sku = sku,
                 title = title.trim(),
-                description = EbayMapping.descriptionHtml(draft.description),
+                description = EbayMapping.descriptionHtml(draft.description, provenance),
                 priceEur = priceEur,
                 bestOffer = bestOffer,
                 categoryId = chosen.id,

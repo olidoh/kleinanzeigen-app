@@ -8,8 +8,10 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Environment
+import android.os.PersistableBundle
 import android.provider.MediaStore
 import androidx.core.content.FileProvider
+import de.olidoh.inserathelfer.core.AiProvenance
 import java.io.File
 
 /**
@@ -31,13 +33,25 @@ object KleinanzeigenHandoff {
         APP_NOT_INSTALLED,
     }
 
-    fun copyToClipboard(context: Context, label: String, text: String) {
+    /**
+     * Legt [text] in die Zwischenablage. Mit [provenance] trägt der Eintrag eine maschinenlesbare Kennung
+     * „KI-generiert“ samt Quelltyp nach IPTC (Art. 50 Abs. 2 KI-VO).
+     */
+    fun copyToClipboard(context: Context, label: String, text: String, provenance: AiProvenance? = null) {
         val clipboard = context.getSystemService(ClipboardManager::class.java)
-        clipboard.setPrimaryClip(ClipData.newPlainText(label, text))
+        val clip = ClipData.newPlainText(label, text)
+        if (provenance != null) {
+            clip.description.setExtras(PersistableBundle().apply {
+                putBoolean(AiProvenance.EXTRA_AI_GENERATED, true)
+                putString(AiProvenance.EXTRA_SOURCE_TYPE, provenance.digitalSourceType)
+                putString(AiProvenance.EXTRA_PROVENANCE, provenance.summary())
+            })
+        }
+        clipboard.setPrimaryClip(clip)
     }
 
-    fun handOff(context: Context, photos: List<File>, title: String, fullText: String): Result {
-        copyToClipboard(context, "Anzeige", fullText)
+    fun handOff(context: Context, photos: List<File>, title: String, fullText: String, provenance: AiProvenance? = null): Result {
+        copyToClipboard(context, "Anzeige", fullText, provenance)
         val pm = context.packageManager
         val uris = ArrayList(photos.map { FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", it) })
 
@@ -46,6 +60,11 @@ object KleinanzeigenHandoff {
             putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
             putExtra(Intent.EXTRA_SUBJECT, title)
             putExtra(Intent.EXTRA_TEXT, fullText)
+            provenance?.let {
+                putExtra(AiProvenance.EXTRA_AI_GENERATED, true)
+                putExtra(AiProvenance.EXTRA_SOURCE_TYPE, it.digitalSourceType)
+                putExtra(AiProvenance.EXTRA_PROVENANCE, it.summary())
+            }
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
 
