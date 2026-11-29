@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Datenschutzerklärung – Verkora</title>
+<meta name="description" content="Datenschutzerklärung für die App Verkora">
+<style>
+:root{--akzent:#960019;--akzent-hell:#f7e6e9;--text:#1f1f1f;--grau:#5f5f5f;--linie:#e3e3e3;--flaeche:#fafafa}
+@media (prefers-color-scheme:dark){:root{--akzent:#e06a7d;--akzent-hell:#3a1a20;--text:#ececec;--grau:#b0b0b0;--linie:#383838;--flaeche:#1b1b1b}body{background:#121212}}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:17px;line-height:1.6;color:var(--text)}
+header{background:var(--akzent);color:#fff;padding:28px 0 22px}
+header .inner,footer .inner{padding:0 20px}
+header .inner,main,footer .inner{max-width:780px;margin:0 auto}
+header h1{margin:0;font-size:1.9rem;line-height:1.2}
+header p{margin:6px 0 0;opacity:.92}
+nav{margin-top:16px;display:flex;gap:8px;flex-wrap:wrap}
+nav a{color:#fff;text-decoration:none;padding:6px 14px;border:1px solid rgba(255,255,255,.55);border-radius:999px;font-size:.95rem}
+nav a.aktiv{background:#fff;color:#960019;border-color:#fff}
+main{padding:8px 20px 40px}
+h2{font-size:1.3rem;margin:34px 0 8px;color:var(--akzent)}
+h3{font-size:1.05rem;margin:22px 0 4px}
+a{color:var(--akzent)}
+ul,ol{padding-left:1.3em}
+li{margin:4px 0}
+.kurz{background:var(--akzent-hell);border-left:4px solid var(--akzent);padding:14px 18px;border-radius:6px;margin:22px 0}
+.kurz ul{margin:6px 0 0}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:.95rem}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--linie)}
+th{background:var(--flaeche)}
+code{font-size:.9em;background:var(--flaeche);padding:1px 5px;border-radius:4px;border:1px solid var(--linie)}
+.adresse{background:var(--flaeche);border:1px solid var(--linie);border-radius:6px;padding:12px 16px}
+footer{border-top:1px solid var(--linie);color:var(--grau);font-size:.9rem;padding:18px 0 30px}
+footer a{color:var(--grau)}
+</style>
+</head>
+<body>
+<header><div class="inner">
+<h1>Verkora</h1>
+<p>Aus ein paar Fotos eine fertige Kleinanzeige – für Kleinanzeigen und eBay</p>
+<nav><a href="../">Anleitung</a><a href="../datenschutz/" class="aktiv">Datenschutz</a><a href="https://github.com/olidoh/kleinanzeigen-app">Quellcode auf GitHub</a></nav>
+</div></header>
+<main>
+<h2>Datenschutzerklärung für Verkora</h2>
+<h3>Verantwortlich</h3>
+
+<div class="adresse">Marc-Oliver Dohrenbusch<br>Zum Steinhof 9<br>47259 Duisburg<br>
+E-Mail: <a href="mailto:mail@oliver-dohrenbusch.de">mail@oliver-dohrenbusch.de</a></div>
+
+
+<div class="kurz"><strong>Kurz gesagt</strong><ul>
+<li>Ihre Fotos und Hinweise gehen nur an den KI-Anbieter, den <em>Sie</em> wählen und mit Ihrem eigenen Schlüssel nutzen.</li>
+<li>Anzeigen, Fotos und Schlüssel bleiben sonst auf Ihrem Gerät; die Schlüssel verschlüsselt.</li>
+<li>Bei eBay und Kleinanzeigen veröffentlichen Sie selbst; Ihre Anmeldedaten sieht Verkora nicht.</li>
+<li>Keine Werbung, kein Tracking.</li>
+</ul></div>
+
+<h2>Kamera und Fotos</h2>
+<p>Die Kamera-Berechtigung braucht die App nur, um Fotos des zu verkaufenden Gegenstands aufzunehmen. Alternativ wählen Sie Fotos über die Fotoauswahl von Android; die App sieht dann nur die ausgewählten Bilder. Die Fotos werden im privaten Speicher der App bei der jeweiligen Anzeige abgelegt.</p>
+
+<h2>KI-Anbieter</h2>
+<p>Wenn Sie einen Entwurf erstellen lassen, sendet die App direkt an den von Ihnen gewählten Anbieter: höchstens fünf Ihrer Fotos (verkleinert auf 1568 Pixel), Ihre Hinweise, Ihre Stilvorgabe und Ihren API-Schlüssel zur Anmeldung. Je nach Wahl ist das</p>
+<ul>
+<li>Anthropic (Claude) – <a href="https://www.anthropic.com/legal/privacy">Datenschutz</a>,</li>
+<li>Mistral AI – <a href="https://legal.mistral.ai/terms/privacy-policy">Datenschutz</a>,</li>
+<li>OpenAI – <a href="https://openai.com/de-DE/policies/privacy-policy/">Datenschutz</a>,</li>
+<li>Langdock – <a href="https://www.langdock.com/privacy-policy">Datenschutz</a>,</li>
+<li>oder ein anderer Anbieter, dessen Adresse Sie selbst eintragen.</li>
+</ul>
+<p>Sie nutzen den Anbieter mit Ihrem eigenen Konto; was dort mit den Daten geschieht, regeln dessen Bedingungen. Achten Sie darauf, dass auf den Fotos keine Personen, Kennzeichen oder Adressen zu sehen sind, die Sie nicht weitergeben möchten. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (die von Ihnen ausgelöste Erstellung).</p>
+<p>Ihre API-Schlüssel werden mit einem Schlüssel aus dem Android Keystore verschlüsselt gespeichert, nicht in die Android-Sicherung übernommen und nur an den jeweiligen Anbieter gesendet.</p>
+
+<h2>Kleinanzeigen</h2>
+<p>Bei der Übergabe kopiert die App Titel und Beschreibung in die Zwischenablage und teilt die Fotos mit der Kleinanzeigen-App. Nimmt diese keine Fotos an, speichert Verkora sie im Ordner <code>Bilder/Verkora</code> Ihrer Galerie. Nutzen Sie das Vorausfüllen in der eingebauten Browseransicht, öffnet die App <code>kleinanzeigen.de</code>; Sie melden sich dort selbst an, und die Website speichert ihre Cookies in dieser Ansicht. Verkora liest Ihre Anmeldedaten nicht aus. Für Kleinanzeigen gilt deren <a href="https://themen.kleinanzeigen.de/datenschutzerklaerung/">Datenschutzerklärung</a>.</p>
+
+<h2>eBay</h2>
+<p>Die Anmeldung bei eBay erfolgt auf der Anmeldeseite von eBay in einer eingebauten Browseransicht; Ihr Passwort sieht die App nicht. Nach der Anmeldung tauscht ein kleiner Hilfsdienst, den ich bei Cloudflare betreibe (Cloudflare Workers), den von eBay erhaltenen Anmeldecode gegen Zugriffstoken. Das ist nötig, weil das geheime Anwendungskennwort von eBay nicht in der App stehen darf. Der Dienst gibt die Token nur an Ihre App zurück; er speichert und protokolliert sie nicht. Cloudflare verarbeitet dabei technisch bedingt Ihre IP-Adresse (<a href="https://www.cloudflare.com/de-de/privacypolicy/">Datenschutz von Cloudflare</a>).</p>
+<p>Mit den Token ruft die App die Verkäufer-Schnittstellen von eBay auf: Sie lädt Ihre Fotos hoch, fragt Kategorien und Pflichtangaben ab und veröffentlicht das Angebot mit Ihren Texten. Es gilt die <a href="https://www.ebay.de/help/policies/member-behaviour-policies/datenschutzerklrung?id=4260">Datenschutzerklärung von eBay</a>. Die Token werden verschlüsselt auf dem Gerät gespeichert; beim Abmelden werden sie und die eBay-Cookies der Browseransicht gelöscht.</p>
+
+<h2>Daten auf Ihrem Gerät</h2>
+<p>Ihre Anzeigen (Fotos, Texte, Status) und Einstellungen liegen im privaten Speicher der App, ohne Cloud. Sie löschen Anzeigen einzeln in „Meine Anzeigen“ oder alles durch Deinstallieren. Fotos, die Sie in die Galerie übergeben haben, bleiben dort, bis Sie sie selbst löschen.</p>
+
+<h2>Berechtigungen</h2>
+<table>
+<tr><th>Berechtigung</th><th>Wofür</th></tr>
+<tr><td>Kamera</td><td>Fotos des Gegenstands aufnehmen.</td></tr>
+<tr><td>Internet</td><td>KI-Anbieter, eBay und Kleinanzeigen erreichen.</td></tr>
+</table>
+<p>Die App fragt nicht nach Standort, Kontakten oder Mikrofon.</p>
+
+
+<h2>Bezug und Verteilung der App</h2>
+<p>Wird Verkora über Google Play installiert, verarbeitet Google dabei Daten (zum Beispiel Ihr Google-Konto und Geräteangaben) in eigener Verantwortung, siehe die
+<a href="https://policies.google.com/privacy?hl=de">Datenschutzerklärung von Google</a>. Google stellt mir als Entwickler lediglich zusammengefasste Statistiken und – sofern Sie das in Android erlaubt haben – anonyme Absturzberichte in der Google Play Console bereit. Daraus kann ich keine einzelnen Personen erkennen.</p>
+<p>Wird die App von einer Organisation (zum Beispiel Ihrem Arbeitgeber) über eine Geräteverwaltung wie Microsoft Intune verteilt, verarbeitet diese Organisation die dafür nötigen Verwaltungsdaten in eigener Verantwortung. Ich erhalte darüber keine personenbezogenen Daten.</p>
+
+<h2>Keine Werbung, kein Tracking</h2>
+<p>Die App enthält keine Werbung und keine Analyse-, Tracking- oder Absturzmelde-Dienste von Drittanbietern. Ich betreibe keinen eigenen Server, an den die App Nutzungsdaten sendet.</p>
+
+<h2>Diese Webseite</h2>
+<p>Diese Seite wird über GitHub Pages bereitgestellt (GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, USA). Beim Aufruf verarbeitet GitHub technisch notwendige Daten wie Ihre IP-Adresse, um die Seite auszuliefern und vor Missbrauch zu schützen, siehe die
+<a href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement">Datenschutzerklärung von GitHub</a>. Ich setze auf dieser Seite keine Cookies und keine Analysewerkzeuge ein.</p>
+
+<h2>Ihre Rechte</h2>
+<p>Sie haben nach der DSGVO das Recht auf Auskunft (Art. 15), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20) und Widerspruch (Art. 21). Da ich selbst keine personenbezogenen Daten aus der App erhalte, betreffen solche Anfragen in der Regel die Daten auf Ihrem Gerät, die Sie jederzeit selbst löschen können (in Android unter <em>Einstellungen › Apps › Verkora › Speicher › Daten löschen</em> oder durch Deinstallieren).</p>
+<p>Sie können sich außerdem bei einer Datenschutz-Aufsichtsbehörde beschweren, zum Beispiel bei der für mich zuständigen
+<a href="https://www.ldi.nrw.de">Landesbeauftragten für Datenschutz und Informationsfreiheit Nordrhein-Westfalen</a>.</p>
+
+<h2>Änderungen</h2>
+<p>Ändert sich die App so, dass andere Daten verarbeitet werden, passe ich diese Erklärung an. Es gilt die jeweils hier veröffentlichte Fassung.</p>
+<p><strong>Stand:</strong> November 2026</p>
+
+</main>
+<footer><div class="inner">
+© 2026 Marc-Oliver Dohrenbusch · Quellcode unter der <a href="https://github.com/olidoh/kleinanzeigen-app/blob/main/LICENSE">Apache-Lizenz 2.0</a> ·
+<a href="https://oliver-dohrenbusch.de">oliver-dohrenbusch.de</a> · <a href="mailto:mail@oliver-dohrenbusch.de">Kontakt</a>
+</div></footer>
+</body>
+</html>

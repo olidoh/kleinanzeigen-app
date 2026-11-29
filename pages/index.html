@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anleitung – Verkora</title>
+<meta name="description" content="Anleitung für die App Verkora">
+<style>
+:root{--akzent:#960019;--akzent-hell:#f7e6e9;--text:#1f1f1f;--grau:#5f5f5f;--linie:#e3e3e3;--flaeche:#fafafa}
+@media (prefers-color-scheme:dark){:root{--akzent:#e06a7d;--akzent-hell:#3a1a20;--text:#ececec;--grau:#b0b0b0;--linie:#383838;--flaeche:#1b1b1b}body{background:#121212}}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:17px;line-height:1.6;color:var(--text)}
+header{background:var(--akzent);color:#fff;padding:28px 0 22px}
+header .inner,footer .inner{padding:0 20px}
+header .inner,main,footer .inner{max-width:780px;margin:0 auto}
+header h1{margin:0;font-size:1.9rem;line-height:1.2}
+header p{margin:6px 0 0;opacity:.92}
+nav{margin-top:16px;display:flex;gap:8px;flex-wrap:wrap}
+nav a{color:#fff;text-decoration:none;padding:6px 14px;border:1px solid rgba(255,255,255,.55);border-radius:999px;font-size:.95rem}
+nav a.aktiv{background:#fff;color:#960019;border-color:#fff}
+main{padding:8px 20px 40px}
+h2{font-size:1.3rem;margin:34px 0 8px;color:var(--akzent)}
+h3{font-size:1.05rem;margin:22px 0 4px}
+a{color:var(--akzent)}
+ul,ol{padding-left:1.3em}
+li{margin:4px 0}
+.kurz{background:var(--akzent-hell);border-left:4px solid var(--akzent);padding:14px 18px;border-radius:6px;margin:22px 0}
+.kurz ul{margin:6px 0 0}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:.95rem}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--linie)}
+th{background:var(--flaeche)}
+code{font-size:.9em;background:var(--flaeche);padding:1px 5px;border-radius:4px;border:1px solid var(--linie)}
+.adresse{background:var(--flaeche);border:1px solid var(--linie);border-radius:6px;padding:12px 16px}
+footer{border-top:1px solid var(--linie);color:var(--grau);font-size:.9rem;padding:18px 0 30px}
+footer a{color:var(--grau)}
+</style>
+</head>
+<body>
+<header><div class="inner">
+<h1>Verkora</h1>
+<p>Aus ein paar Fotos eine fertige Kleinanzeige – für Kleinanzeigen und eBay</p>
+<nav><a href="" class="aktiv">Anleitung</a><a href="datenschutz/">Datenschutz</a><a href="https://github.com/olidoh/kleinanzeigen-app">Quellcode auf GitHub</a></nav>
+</div></header>
+<main>
+
+<p>Verkora macht aus Fotos eines Gegenstands eine fertige Anzeige: Eine KI Ihrer Wahl schreibt Titel, Beschreibung, Preisvorschlag, Kategorie und Zustand. Sie prüfen alles und geben die Anzeige bei Kleinanzeigen oder eBay auf.</p>
+
+<h2>Einmalig: KI-Anbieter einrichten</h2>
+<ol>
+<li>In den <strong>Einstellungen</strong> einen KI-Anbieter wählen: Claude (Anthropic), Mistral, OpenAI, Langdock oder einen anderen OpenAI-kompatiblen Anbieter.</li>
+<li>Ihren eigenen <strong>API-Schlüssel</strong> dieses Anbieters eintragen. Ihn erhalten Sie in dessen Entwicklerkonsole; die Kosten rechnet der Anbieter direkt mit Ihnen ab.</li>
+<li>Optional eine <strong>Stilvorgabe</strong> hinterlegen, zum Beispiel „Schreibe immer in der Du-Form, keine Emojis“.</li>
+</ol>
+
+<h2>Anzeige erstellen</h2>
+<ol>
+<li>Fotos mit der Kamera aufnehmen oder aus der Galerie wählen.</li>
+<li>Optional Hinweise ergänzen, die man auf den Fotos nicht sieht – Mängel, Alter, Lieferumfang.</li>
+<li>Die KI erstellt den Entwurf. Alles in Ruhe <strong>prüfen und bearbeiten</strong>.</li>
+<li>Unter <strong>„Wo einstellen?“</strong> Kleinanzeigen oder eBay wählen.</li>
+</ol>
+
+<h2>Bei Kleinanzeigen aufgeben</h2>
+<p>„An Kleinanzeigen übergeben“ legt den Text in die Zwischenablage und reicht die Fotos an die offizielle Kleinanzeigen-App weiter. Nimmt diese keine geteilten Fotos an, legt Verkora sie unter <code>Bilder/Verkora</code> in Ihre Galerie und öffnet Kleinanzeigen. Alternativ kann Verkora das Formular auf kleinanzeigen.de in einer eingebauten Browseransicht für Sie vorausfüllen; Sie melden sich dort selbst an und schicken die Anzeige selbst ab.</p>
+
+<h2>Bei eBay einstellen</h2>
+<ol>
+<li>Beim ersten Mal mit Ihrem <strong>eBay-Konto anmelden</strong> (auf der Anmeldeseite von eBay).</li>
+<li>Verkora schlägt Kategorie und Zustand vor und fragt die Pflichtangaben ab, die eBay für die Kategorie verlangt.</li>
+<li>Prüfen und als <strong>Festpreis-Angebot</strong> veröffentlichen.</li>
+</ol>
+
+<h2>Meine Anzeigen</h2>
+<p>Jede Anzeige wird mit Fotos und Text auf dem Handy gespeichert. Über das Verlauf-Symbol auf dem Kamera-Bildschirm sehen Sie Ihre letzten Anzeigen, bearbeiten sie weiter, veröffentlichen sie später oder löschen sie.</p>
+
+</main>
+<footer><div class="inner">
+© 2026 Marc-Oliver Dohrenbusch · Quellcode unter der <a href="https://github.com/olidoh/kleinanzeigen-app/blob/main/LICENSE">Apache-Lizenz 2.0</a> ·
+<a href="https://oliver-dohrenbusch.de">oliver-dohrenbusch.de</a> · <a href="mailto:mail@oliver-dohrenbusch.de">Kontakt</a>
+</div></footer>
+</body>
+</html>
