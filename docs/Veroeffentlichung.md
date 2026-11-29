@@ -77,3 +77,26 @@ aktiv, die App in Managed Google Play (Intune) erneut **genehmigen**, sonst blei
 | `Version … bereits veröffentlicht` | Diese Version gibt es schon → Schritt 2. |
 | `Package not found` / 404 | App wurde noch nicht einmalig über Intune angelegt (Einrichtung, Schritt 3). |
 | HTTP 403 / `The caller does not have permission` | Dienstkonto hat für diese App keine Release-Rechte (Einrichtung, Schritt 4), teils bis zu 24 h Wartezeit. |
+
+## Store-Eintrag
+
+Texte, Symbol, Vorstellungsgrafik und Screenshots liegen im Ordner `play/`:
+
+| Datei | Inhalt |
+|---|---|
+| `play/de-DE/titel.txt` | App-Name, max. 30 Zeichen |
+| `play/de-DE/kurzbeschreibung.txt` | Kurzbeschreibung, max. 80 Zeichen |
+| `play/de-DE/beschreibung.txt` | Vollständige Beschreibung, max. 4000 Zeichen |
+| `play/icon-512.png` | App-Symbol 512 × 512 |
+| `play/feature-graphic.png` | Vorstellungsgrafik 1024 × 500 |
+| `play/screenshots/telefon/` | Handy-Screenshots, 2 bis 8, alphabetisch sortiert |
+| `play/screenshots/tablet7/`, `tablet10/` | optional, Tablet-Screenshots |
+
+Ändern, pushen, dann Workflow `store-eintrag.yml` starten:
+
+```
+gh api -X POST repos/olidoh/kleinanzeigen-app/actions/workflows/store-eintrag.yml/dispatches -f ref=main -f 'inputs[hochladen]=true'
+```
+
+Ohne `hochladen=true` prüft der Workflow nur (Längen, Bildgrößen) und zeigt den aktuellen Eintrag bei Google Play.
+Er ersetzt jeweils alle Bilder eines Typs. Eine neue App-Version ist dafür nicht nötig.

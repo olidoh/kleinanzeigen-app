@@ -1,0 +1,22 @@
+Verkora macht aus ein paar Fotos eine fertige Verkaufsanzeige.
+
+So geht's
+• Fotos mit der Kamera aufnehmen oder aus der Galerie wählen
+• Optional Hinweise ergänzen, die man auf den Fotos nicht sieht, z. B. Mängel, Alter oder Lieferumfang
+• Die KI schlägt Titel, Beschreibung, Preis, Kategorie und Zustand vor
+• Alles prüfen und anpassen – dann an die Kleinanzeigen-App übergeben oder direkt bei eBay einstellen
+
+Funktionen
+• Übergabe an Kleinanzeigen: Text in die Zwischenablage, Fotos per Teilen an die offizielle App. Ihr Kleinanzeigen-Login bleibt unberührt.
+• eBay: Anmeldung mit dem eigenen eBay-Konto, Festpreis-Angebot über die offiziellen Schnittstellen von eBay
+• Meine Anzeigen: alle Entwürfe mit Fotos auf dem Handy speichern, später bearbeiten und veröffentlichen
+• Eigener Stil, z. B. „immer in der Du-Form, keine Emojis“
+• Freie Wahl des KI-Anbieters: Claude (Anthropic), Mistral, Langdock, OpenAI oder ein anderer kompatibler Dienst
+
+Was Sie brauchen
+Einen eigenen API-Schlüssel des gewählten KI-Anbieters. Er wird verschlüsselt auf dem Gerät gespeichert und nur an diesen Anbieter gesendet. Verkora hat keinen eigenen Server.
+
+Transparenz
+Die Texte werden mit KI erstellt und als KI-Entwurf gekennzeichnet. Auf Wunsch fügt Verkora der Beschreibung den Hinweis „Dieser Anzeigentext wurde mit KI-Unterstützung erstellt.“ hinzu. Prüfen Sie jeden Entwurf vor dem Veröffentlichen.
+
+Verkora ist keine App von Kleinanzeigen oder eBay und steht in keiner Verbindung zu diesen Unternehmen.

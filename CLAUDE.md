@@ -7,3 +7,4 @@
 - Schlägt die Signaturprüfung fehl: abbrechen und dem Nutzer melden, nichts „reparieren“.
 - Play App Signing nicht einschalten.
 - Bringt eine Version neue Android-Berechtigungen mit: Nutzer daran erinnern, die App in Managed Google Play neu zu genehmigen.
+- Store-Eintrag (Texte, Symbol, Grafik, Screenshots) liegt in `play/` und geht per Workflow `store-eintrag.yml` zu Google Play (`inputs[hochladen]=true`), siehe `docs/Veroeffentlichung.md`.
