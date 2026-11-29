@@ -36,6 +36,8 @@ jobs:
           EBAY_SANDBOX: ${{ vars.EBAY_SANDBOX }}
         run: ./gradlew --no-daemon :core:test :app:assembleStoreDebug
       - uses: actions/upload-artifact@v7
+        # Volles Artefakt-Kontingent soll den Lauf nicht abbrechen; die APK steht auch im Release bzw. bei Google Play.
+        continue-on-error: true
         with:
           name: verkora-${{ github.run_number }}-apk
           path: app/build/outputs/apk/store/debug/*.apk
@@ -55,6 +57,8 @@ jobs:
           "$bt/apksigner" verify --print-certs app/build/outputs/apk/intern/release/app-intern-release.apk | grep 'SHA-256'
           "$bt/aapt2" dump badging app/build/outputs/apk/intern/release/app-intern-release.apk | head -1
       - uses: actions/upload-artifact@v7
+        # Volles Artefakt-Kontingent soll den Lauf nicht abbrechen; die APK steht auch im Release bzw. bei Google Play.
+        continue-on-error: true
         if: env.SIGNING_KEYSTORE_PATH != ''
         with:
           name: verkora-intern-release-${{ github.run_number }}
