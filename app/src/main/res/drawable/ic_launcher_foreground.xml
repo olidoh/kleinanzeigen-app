@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Preisschild mit KI-Funken -->
+    <path android:fillColor="#FFFFB300" android:pathData="M33,45 L33,34 A3,3 0 0,1 36,31 L47,31 L76,60 A3,3 0 0,1 76,64.2 L60.2,80 A3,3 0 0,1 56,80 Z" />
+    <path android:fillColor="#FF1B1F3B" android:pathData="M42,36 A4,4 0 1,1 41.99,36 Z" />
+    <path android:strokeColor="#FFFFE7A3" android:strokeWidth="3.2" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M50,55 L61,66 M55,50 L66,61" />
+    <path android:fillColor="#FF80DEEA" android:pathData="M73,28 L74.96,33.04 L80,35 L74.96,36.96 L73,42 L71.04,36.96 L66,35 L71.04,33.04 Z" />
+    <path android:fillColor="#FFFFF3D0" android:pathData="M82,42.4 L83.008,44.992 L85.6,46 L83.008,47.008 L82,49.6 L80.992,47.008 L78.4,46 L80.992,44.992 Z" />
+</vector>
