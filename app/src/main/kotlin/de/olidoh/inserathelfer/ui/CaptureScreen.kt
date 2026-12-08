@@ -88,6 +88,7 @@ fun CaptureScreen(vm: ListingViewModel) {
                     IconButton(onClick = { vm.screen = Screen.SETTINGS }) {
                         Icon(Icons.Filled.Settings, contentDescription = "Einstellungen")
                     }
+                    ManualButton()
                 },
             )
         },
