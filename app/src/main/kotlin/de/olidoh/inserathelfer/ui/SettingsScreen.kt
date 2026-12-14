@@ -1,5 +1,6 @@
 package de.olidoh.inserathelfer.ui
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
@@ -45,6 +46,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import de.olidoh.inserathelfer.BuildConfig
 import de.olidoh.inserathelfer.ListingViewModel
 import de.olidoh.inserathelfer.Screen
 import de.olidoh.inserathelfer.core.AiProvider
@@ -215,11 +217,25 @@ fun SettingsScreen(vm: ListingViewModel) {
                     "direkt bei Kleinanzeigen an.",
                 style = MaterialTheme.typography.bodySmall,
             )
+
+            HorizontalDivider()
+            Text("Über die App", style = MaterialTheme.typography.titleMedium)
+            Text(appVersionText(context), style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
 
 private const val MAX_STYLE_LENGTH = 1000
+
+/** Version der installierten App, z. B. „Version 1.1.4 (105)“. Liest die echten Werte vom Gerät,
+ *  damit auch CI-Test-APKs ihre hochgezählte Nummer zeigen. */
+private fun appVersionText(context: Context): String {
+    val info = runCatching { context.packageManager.getPackageInfo(context.packageName, 0) }.getOrNull()
+    val name = info?.versionName ?: BuildConfig.VERSION_NAME
+    val code = info?.longVersionCode ?: BuildConfig.VERSION_CODE.toLong()
+    val variante = if (BuildConfig.FLAVOR == "intern") "" else " · Test-Version"
+    return "Version $name ($code)$variante"
+}
 
 @Composable
 private fun EbaySection(vm: ListingViewModel) {
