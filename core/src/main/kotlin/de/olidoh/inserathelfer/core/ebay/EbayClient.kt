@@ -148,6 +148,49 @@ class EbayClient(
         }
     }
 
+    /** Inländische Versandservices, die eBay für neue Angebote auf ebay.de zulässt. */
+    fun shippingServices(): List<EbayShippingService> =
+        get("$apiHost/sell/metadata/v1/shipping/marketplace/$MARKETPLACE/get_shipping_services")
+            .path("shippingServices")
+            .filter { it.path("validForSellingFlow").asBoolean(true) && !it.path("internationalService").asBoolean(false) }
+            .map {
+                val code = it.path("shippingService").asText()
+                EbayShippingService(code, it.path("shippingCarrier").asText(), it.path("description").asText(code).ifBlank { code })
+            }
+            .filter { it.code.isNotBlank() }
+
+    /**
+     * Legt die drei App-Grundsätze nach [spec] an oder aktualisiert sie. Gefunden werden sie über ihren
+     * festen Namen in [existing]; bei [update] = false bleiben vorhandene unverändert.
+     */
+    fun ensureAppPolicies(spec: EbayPolicySpec, existing: EbayPolicies, update: Boolean): EbayPolicyIds {
+        if (!spec.isValid) throw EbayException("Bitte in den Einstellungen Versand oder Abholung anhaken.")
+        fun upsert(type: String, idField: String, current: List<EbayPolicy>, name: String, body: String): String {
+            val id = current.firstOrNull { it.name == name }?.id
+            if (id != null) {
+                if (update) send("PUT", "$apiHost/sell/account/v1/$type/$id", json(body))
+                return id
+            }
+            return send("POST", "$apiHost/sell/account/v1/$type", json(body)).path(idField).asText("").ifBlank {
+                throw EbayException("eBay hat den Grundsatz „$name“ nicht angelegt.")
+            }
+        }
+        return EbayPolicyIds(
+            fulfillment = upsert(
+                "fulfillment_policy", "fulfillmentPolicyId", existing.fulfillment,
+                EbayMapping.APP_FULFILLMENT_NAME, EbayMapping.fulfillmentPolicyJson(spec),
+            ),
+            payment = upsert(
+                "payment_policy", "paymentPolicyId", existing.payment,
+                EbayMapping.APP_PAYMENT_NAME, EbayMapping.paymentPolicyJson(spec),
+            ),
+            returns = upsert(
+                "return_policy", "returnPolicyId", existing.returns,
+                EbayMapping.APP_RETURN_NAME, EbayMapping.returnPolicyJson(spec),
+            ),
+        )
+    }
+
     /** Legt den Artikelstandort an (falls noch nicht vorhanden) und gibt seinen Schlüssel zurück. */
     fun ensureLocation(postalCode: String, city: String): String {
         val plz = postalCode.filter(Char::isDigit)

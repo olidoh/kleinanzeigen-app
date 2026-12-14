@@ -17,6 +17,8 @@ import de.olidoh.inserathelfer.core.ebay.EbayException
 import de.olidoh.inserathelfer.core.ebay.EbayMapping
 import de.olidoh.inserathelfer.core.ebay.EbayOffer
 import de.olidoh.inserathelfer.core.ebay.EbayPolicies
+import de.olidoh.inserathelfer.core.ebay.EbayPolicyIds
+import de.olidoh.inserathelfer.core.ebay.EbayShippingService
 import de.olidoh.inserathelfer.core.ebay.EbayPublishResult
 import de.olidoh.inserathelfer.core.ebay.EbayRedirect
 import de.olidoh.inserathelfer.data.EbaySettings
@@ -112,6 +114,7 @@ class EbayFlow(val settings: EbaySettings, private val scope: CoroutineScope) {
         loggedIn = false
         client = null
         preparedFor = null
+        settings.syncedPolicyState = ""
         EbayCookies.clear()
     }
 
@@ -188,6 +191,8 @@ class EbayFlow(val settings: EbaySettings, private val scope: CoroutineScope) {
         if (preparedFor == listingKey && error == null) {
             // Preisart in der Prüfansicht geändert: Festpreis/Auktion hier nachziehen.
             if (preparedPriceType != draft.priceType) applyPrice(draft)
+            // Häkchen in den Einstellungen geändert: Grundsätze nachziehen.
+            if (policiesOutdated()) reloadPolicies()
             return
         }
         preparedFor = listingKey
@@ -206,16 +211,93 @@ class EbayFlow(val settings: EbaySettings, private val scope: CoroutineScope) {
         conditions = emptyList()
         condition = null
         launchTask("Vorschläge von eBay werden geladen …") {
-            val loadedPolicies = client().policies()
-            withContext(Dispatchers.Main) {
-                policies = loadedPolicies
-                fulfillmentId = pick(loadedPolicies.fulfillment.map { it.id }, settings.policyId("fulfillment"))
-                paymentId = pick(loadedPolicies.payment.map { it.id }, settings.policyId("payment"))
-                returnId = pick(loadedPolicies.returns.map { it.id }, settings.policyId("return"))
-            }
+            loadPolicies()
             searchNow(draft.title)
         }
     }
+
+    /** Hinweis, wenn die App ihre Grundsätze nicht anlegen konnte; dann gilt die Auswahl aus dem Konto. */
+    var appPolicyError by mutableStateOf<String?>(null)
+        private set
+
+    /** true, wenn gerade die von der App angelegten Grundsätze gewählt sind. */
+    var usingAppPolicies by mutableStateOf(false)
+        private set
+
+    private suspend fun loadPolicies() {
+        var loaded = client().policies()
+        var chosen: Triple<String, String, String>? = null
+        var problem: String? = null
+        if (settings.useAppPolicies) {
+            try {
+                val ids = syncAppPolicies(loaded)
+                chosen = Triple(ids.fulfillment, ids.payment, ids.returns)
+                loaded = client().policies()
+            } catch (e: EbayException) {
+                problem = e.message
+            }
+        }
+        withContext(Dispatchers.Main) {
+            policies = loaded
+            appPolicyError = problem
+            usingAppPolicies = chosen != null
+            if (chosen != null) {
+                fulfillmentId = chosen.first
+                paymentId = chosen.second
+                returnId = chosen.third
+            } else {
+                fulfillmentId = pick(loaded.fulfillment.map { it.id }, settings.policyId("fulfillment"))
+                paymentId = pick(loaded.payment.map { it.id }, settings.policyId("payment"))
+                returnId = pick(loaded.returns.map { it.id }, settings.policyId("return"))
+            }
+        }
+    }
+
+    /** Legt die App-Grundsätze an bzw. bringt sie auf den Stand der Einstellungen. Nur im Hintergrund. */
+    private fun syncAppPolicies(loaded: EbayPolicies): EbayPolicyIds {
+        var spec = settings.policySpec
+        if (spec.shipping && spec.shippingService.isBlank()) {
+            val service = EbayMapping.defaultShippingService(client().shippingServices())
+                ?: throw EbayException("eBay hat keine Versandservices geliefert.")
+            spec = spec.copy(shippingService = service.code)
+            settings.policySpec = spec
+            settings.shippingServiceLabel = service.label
+        }
+        val state = "${settings.accountName}|$spec"
+        val ids = client().ensureAppPolicies(spec, loaded, update = settings.syncedPolicyState != state)
+        settings.syncedPolicyState = state
+        return ids
+    }
+
+    // --- Versandservices für die Einstellungen ---------------------------------------------------
+
+    var shippingServices by mutableStateOf<List<EbayShippingService>>(emptyList())
+        private set
+    var shippingServicesError by mutableStateOf<String?>(null)
+        private set
+
+    /** Lädt die Versandservices von eBay (für die Auswahl in den Einstellungen). */
+    fun loadShippingServices() {
+        if (shippingServices.isNotEmpty() || !loggedIn) return
+        shippingServicesError = null
+        scope.launch {
+            try {
+                val list = withContext(Dispatchers.IO) { client().shippingServices() }
+                shippingServices = list.sortedBy { it.label.lowercase() }
+            } catch (e: EbayException) {
+                shippingServicesError = e.message
+            } catch (e: Exception) {
+                shippingServicesError = e.message ?: e.javaClass.simpleName
+            }
+        }
+    }
+
+    private fun policiesOutdated(): Boolean =
+        settings.useAppPolicies != usingAppPolicies ||
+            (usingAppPolicies && settings.syncedPolicyState != "${settings.accountName}|${settings.policySpec}")
+
+    /** Lädt die Grundsätze neu, z. B. nach geänderten Einstellungen. */
+    fun reloadPolicies() = launchTask("Grundsätze werden aktualisiert …") { loadPolicies() }
 
     private var preparedPriceType: PriceType? = null
 

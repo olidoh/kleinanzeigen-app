@@ -255,19 +255,38 @@ fun EbayPostScreen(vm: ListingViewModel) {
             HorizontalDivider()
             Text("Versand, Zahlung, Rücknahme", style = MaterialTheme.typography.titleMedium)
             val policies = flow.policies
-            if (policies != null && !policies.isComplete) {
+            if (flow.usingAppPolicies) {
+                Text(flow.settings.policySpec.summary(flow.settings.shippingServiceLabel), style = MaterialTheme.typography.bodyMedium)
                 Text(
-                    "In deinem eBay-Konto fehlen noch Grundsätze für Versand, Zahlung oder Rücknahme. Lege sie bei " +
-                        "eBay unter „Mein eBay > Konto > Grundsätze für den Verkauf“ an (die App hat die Funktion " +
-                        "dafür eingeschaltet, das kann bei eBay bis zu einem Tag dauern). Danach hier zurückkommen.",
+                    "Festgelegt in den Einstellungen unter eBay › Versand, Zahlung, Rücknahme. Die Zahlungsarten " +
+                        "(PayPal, Karte, Google/Apple Pay …) legt eBay selbst fest.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
                 )
-            }
-            if (policies != null) {
-                PolicyField("Versand", policies.fulfillment, flow.fulfillmentId) { flow.fulfillmentId = it }
-                PolicyField("Zahlung", policies.payment, flow.paymentId) { flow.paymentId = it }
-                PolicyField("Rücknahme", policies.returns, flow.returnId) { flow.returnId = it }
+            } else {
+                flow.appPolicyError?.let {
+                    Text(
+                        "Die App konnte ihre Grundsätze nicht anlegen: $it",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+                if (policies != null && !policies.isComplete) {
+                    Text(
+                        "In deinem eBay-Konto fehlen noch Grundsätze für Versand, Zahlung oder Rücknahme. Die App hat die " +
+                            "Funktion dafür bei eBay eingeschaltet; das kann bis zu einem Tag dauern. Danach legt die App " +
+                            "die Grundsätze nach deinen Einstellungen selbst an.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+                if (policies != null) {
+                    PolicyField("Versand", policies.fulfillment, flow.fulfillmentId) { flow.fulfillmentId = it }
+                    PolicyField("Zahlung", policies.payment, flow.paymentId) { flow.paymentId = it }
+                    PolicyField("Rücknahme", policies.returns, flow.returnId) { flow.returnId = it }
+                }
+                if (flow.settings.useAppPolicies) {
+                    TextButton(onClick = flow::reloadPolicies, enabled = flow.busy == null) { Text("Erneut versuchen") }
+                }
             }
 
             Text("Artikelstandort", style = MaterialTheme.typography.titleMedium)

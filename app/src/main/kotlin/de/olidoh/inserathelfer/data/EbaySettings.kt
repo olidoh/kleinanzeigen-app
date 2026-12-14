@@ -3,6 +3,7 @@ package de.olidoh.inserathelfer.data
 import android.content.Context
 import de.olidoh.inserathelfer.BuildConfig
 import de.olidoh.inserathelfer.core.ebay.EbayConfig
+import de.olidoh.inserathelfer.core.ebay.EbayPolicySpec
 import de.olidoh.inserathelfer.core.ebay.EbayTokens
 import org.json.JSONObject
 
@@ -85,6 +86,46 @@ class EbaySettings(context: Context) {
 
     fun policyId(kind: String): String = prefs.getString("policy_$kind", "").orEmpty()
     fun savePolicyId(kind: String, id: String) = prefs.edit().putString("policy_$kind", id).apply()
+
+    /** true: Die App legt Versand-, Zahlungs- und Rücknahmegrundsätze nach [policySpec] selbst an. */
+    var useAppPolicies: Boolean
+        get() = prefs.getBoolean("app_policies", true)
+        set(v) = prefs.edit().putBoolean("app_policies", v).apply()
+
+    /** Häkchen aus den Einstellungen für Versand, Zahlung und Rücknahme. */
+    var policySpec: EbayPolicySpec
+        get() = EbayPolicySpec(
+            returnsAccepted = prefs.getBoolean("spec_returns", false),
+            returnDays = prefs.getInt("spec_return_days", 30),
+            buyerPaysReturn = prefs.getBoolean("spec_buyer_pays_return", true),
+            shipping = prefs.getBoolean("spec_shipping", true),
+            shippingService = prefs.getString("spec_shipping_service", "").orEmpty(),
+            shippingCostCents = prefs.getInt("spec_shipping_cents", 499),
+            handlingDays = prefs.getInt("spec_handling_days", 3),
+            pickup = prefs.getBoolean("spec_pickup", false),
+            immediatePay = prefs.getBoolean("spec_immediate_pay", false),
+        )
+        set(v) = prefs.edit()
+            .putBoolean("spec_returns", v.returnsAccepted)
+            .putInt("spec_return_days", v.returnDays)
+            .putBoolean("spec_buyer_pays_return", v.buyerPaysReturn)
+            .putBoolean("spec_shipping", v.shipping)
+            .putString("spec_shipping_service", v.shippingService)
+            .putInt("spec_shipping_cents", v.shippingCostCents)
+            .putInt("spec_handling_days", v.handlingDays)
+            .putBoolean("spec_pickup", v.pickup)
+            .putBoolean("spec_immediate_pay", v.immediatePay)
+            .apply()
+
+    /** Anzeigename des gewählten Versandservices (nur für die Anzeige). */
+    var shippingServiceLabel: String
+        get() = prefs.getString("spec_shipping_label", "").orEmpty()
+        set(v) = prefs.edit().putString("spec_shipping_label", v).apply()
+
+    /** Stand der App-Grundsätze, der zuletzt an eBay übertragen wurde (Konto + Einstellungen). */
+    var syncedPolicyState: String
+        get() = prefs.getString("synced_policy_state", "").orEmpty()
+        set(v) = prefs.edit().putString("synced_policy_state", v).apply()
 
     private companion object {
         const val TOKEN_KEY = "ebay_tokens"

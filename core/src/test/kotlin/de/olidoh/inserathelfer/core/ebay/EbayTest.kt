@@ -267,4 +267,81 @@ class EbayTest {
         assertEquals(listOf(25002), e.errorIds)
         assertTrue(e.message!!.contains("Marke fehlt."))
     }
+
+    @Test
+    fun `no returns policy has no period`() {
+        val n = mapper.readTree(EbayMapping.returnPolicyJson(EbayPolicySpec(returnsAccepted = false)))
+        assertEquals(false, n.path("returnsAccepted").asBoolean(true))
+        assertTrue(n.path("returnPeriod").isMissingNode)
+        assertEquals("EBAY_DE", n.path("marketplaceId").asText())
+    }
+
+    @Test
+    fun `returns policy carries period and payer`() {
+        val n = mapper.readTree(EbayMapping.returnPolicyJson(EbayPolicySpec(returnsAccepted = true, returnDays = 14, buyerPaysReturn = false)))
+        assertEquals(14, n.path("returnPeriod").path("value").asInt())
+        assertEquals("SELLER", n.path("returnShippingCostPayer").asText())
+    }
+
+    @Test
+    fun `fulfillment policy with flat rate and pickup`() {
+        val spec = EbayPolicySpec(shippingService = "DE_DHLPaket", shippingCostCents = 499, pickup = true, handlingDays = 2)
+        val n = mapper.readTree(EbayMapping.fulfillmentPolicyJson(spec))
+        val svc = n.path("shippingOptions").path(0).path("shippingServices").path(0)
+        assertEquals("DE_DHLPaket", svc.path("shippingServiceCode").asText())
+        assertEquals("4.99", svc.path("shippingCost").path("value").asText())
+        assertEquals(false, svc.path("freeShipping").asBoolean(true))
+        assertEquals(true, n.path("localPickup").asBoolean())
+        assertEquals(2, n.path("handlingTime").path("value").asInt())
+    }
+
+    @Test
+    fun `pickup only has no shipping options`() {
+        val n = mapper.readTree(EbayMapping.fulfillmentPolicyJson(EbayPolicySpec(shipping = false, pickup = true)))
+        assertEquals(0, n.path("shippingOptions").size())
+        assertTrue(n.path("handlingTime").isMissingNode)
+    }
+
+    @Test
+    fun `parse shipping cost`() {
+        assertEquals(499, EbayPolicySpec.parseCents("4,99"))
+        assertEquals(500, EbayPolicySpec.parseCents("5 €"))
+        assertEquals(0, EbayPolicySpec.parseCents(""))
+        assertNull(EbayPolicySpec.parseCents("4,999"))
+        assertNull(EbayPolicySpec.parseCents("abc"))
+        assertEquals("4,99 €", EbayPolicySpec.euro(499))
+    }
+
+    @Test
+    fun `app policies are created when missing and updated when present`() {
+        server.enqueue(json("""{"fulfillmentPolicyId":"f1"}"""))
+        server.enqueue(json("{}"))
+        server.enqueue(json("""{"returnPolicyId":"r1"}"""))
+        val existing = EbayPolicies(
+            fulfillment = listOf(EbayPolicy("x", "Mein Versand")),
+            payment = listOf(EbayPolicy("p9", EbayMapping.APP_PAYMENT_NAME)),
+            returns = emptyList(),
+        )
+        val ids = client().ensureAppPolicies(EbayPolicySpec(shippingService = "DE_DHLPaket"), existing, update = true)
+        assertEquals(EbayPolicyIds("f1", "p9", "r1"), ids)
+        assertEquals("POST /sell/account/v1/fulfillment_policy", server.takeRequest().let { "${it.method} ${it.path}" })
+        assertEquals("PUT /sell/account/v1/payment_policy/p9", server.takeRequest().let { "${it.method} ${it.path}" })
+        assertEquals("POST /sell/account/v1/return_policy", server.takeRequest().let { "${it.method} ${it.path}" })
+    }
+
+    @Test
+    fun `shipping services keep domestic selling flow services`() {
+        server.enqueue(
+            json(
+                """{"shippingServices":[
+                {"shippingService":"DE_DHLPaket","shippingCarrier":"DHL","description":"DHL Paket","validForSellingFlow":true,"internationalService":false},
+                {"shippingService":"DE_Intl","shippingCarrier":"DHL","description":"Intl","validForSellingFlow":true,"internationalService":true},
+                {"shippingService":"DE_Alt","shippingCarrier":"X","description":"Alt","validForSellingFlow":false,"internationalService":false}
+                ]}""",
+            ),
+        )
+        val list = client().shippingServices()
+        assertEquals(listOf("DE_DHLPaket"), list.map { it.code })
+        assertEquals("DE_DHLPaket", EbayMapping.defaultShippingService(list)?.code)
+    }
 }

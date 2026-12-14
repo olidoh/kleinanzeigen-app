@@ -20,6 +20,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -41,6 +44,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import de.olidoh.inserathelfer.core.ebay.EbayPolicySpec
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
@@ -275,6 +279,7 @@ private fun EbaySection(vm: ListingViewModel) {
         }
         else -> Button(onClick = { vm.openEbayLogin(Screen.SETTINGS) }) { Text("Bei eBay anmelden") }
     }
+    if (flow.isConfigured) EbayPolicySection(vm)
     TextButton(onClick = { advanced = !advanced }) {
         Text(if (advanced) "Erweiterte eBay-Einstellungen ausblenden" else "Erweiterte eBay-Einstellungen")
     }
@@ -313,5 +318,143 @@ private fun EbaySection(vm: ListingViewModel) {
                 Toast.LENGTH_SHORT,
             ).show()
         }) { Text("eBay-Einstellungen speichern") }
+    }
+}
+
+/** Häkchen für Versand, Zahlung und Rücknahme; daraus legt die App ihre eBay-Grundsätze an. */
+@Composable
+private fun EbayPolicySection(vm: ListingViewModel) {
+    val flow = vm.ebay
+    val settings = flow.settings
+    var useApp by remember { mutableStateOf(settings.useAppPolicies) }
+    var spec by remember { mutableStateOf(settings.policySpec) }
+    var serviceLabel by remember { mutableStateOf(settings.shippingServiceLabel) }
+    var costText by remember { mutableStateOf(EbayPolicySpec.euro(spec.shippingCostCents).removeSuffix(" €")) }
+    var serviceMenu by remember { mutableStateOf(false) }
+
+    fun update(new: EbayPolicySpec) {
+        spec = new
+        settings.policySpec = new
+    }
+
+    Text("Versand, Zahlung, Rücknahme", style = MaterialTheme.typography.titleSmall)
+    CheckRow("Von der App verwalten lassen", useApp) {
+        useApp = it
+        settings.useAppPolicies = it
+    }
+    Text(
+        if (useApp) {
+            "Die App legt dafür in deinem eBay-Konto eigene Grundsätze („Verkora Versand“ usw.) an und hält sie " +
+                "auf dem Stand dieser Häkchen."
+        } else {
+            "Beim Einstellen wählst du aus den Grundsätzen, die in deinem eBay-Konto angelegt sind."
+        },
+        style = MaterialTheme.typography.bodySmall,
+    )
+    if (!useApp) return
+
+    Text("Rücknahme", style = MaterialTheme.typography.labelLarge)
+    CheckRow("Rücknahmen akzeptieren", spec.returnsAccepted) { update(spec.copy(returnsAccepted = it)) }
+    if (spec.returnsAccepted) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Frist:")
+            listOf(14, 30).forEach { days ->
+                RadioButton(selected = spec.returnDays == days, onClick = { update(spec.copy(returnDays = days)) })
+                Text("$days Tage")
+            }
+        }
+        CheckRow("Käufer zahlt die Rücksendung", spec.buyerPaysReturn) { update(spec.copy(buyerPaysReturn = it)) }
+    } else {
+        Text(
+            "Ohne Haken gilt „Keine Rücknahme“. Das ist nur mit einem privaten eBay-Konto erlaubt; der eBay-Käuferschutz " +
+                "(z. B. Artikel entspricht nicht der Beschreibung) gilt trotzdem.",
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+
+    Text("Versand", style = MaterialTheme.typography.labelLarge)
+    CheckRow("Versand anbieten", spec.shipping) { update(spec.copy(shipping = it)) }
+    if (spec.shipping) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OutlinedButton(onClick = {
+                flow.loadShippingServices()
+                serviceMenu = true
+            }, enabled = flow.loggedIn) {
+                Text(serviceLabel.ifBlank { spec.shippingService.ifBlank { "Versandservice: automatisch (DHL Paket)" } })
+            }
+            DropdownMenu(expanded = serviceMenu, onDismissRequest = { serviceMenu = false }) {
+                if (flow.shippingServices.isEmpty()) {
+                    DropdownMenuItem(
+                        text = { Text(flow.shippingServicesError ?: "Wird von eBay geladen …") },
+                        onClick = { serviceMenu = false },
+                    )
+                }
+                flow.shippingServices.forEach { service ->
+                    DropdownMenuItem(
+                        text = { Text(service.label) },
+                        onClick = {
+                            serviceLabel = service.label
+                            settings.shippingServiceLabel = service.label
+                            update(spec.copy(shippingService = service.code))
+                            serviceMenu = false
+                        },
+                    )
+                }
+            }
+        }
+        if (!flow.loggedIn) {
+            Text("Zur Auswahl des Versandservices zuerst bei eBay anmelden.", style = MaterialTheme.typography.bodySmall)
+        }
+        val costCents = EbayPolicySpec.parseCents(costText)
+        OutlinedTextField(
+            value = costText,
+            onValueChange = {
+                costText = it
+                EbayPolicySpec.parseCents(it)?.let { c -> update(spec.copy(shippingCostCents = c)) }
+            },
+            label = { Text("Versandkosten in € (0 = kostenlos)") },
+            isError = costCents == null,
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Versand innerhalb:")
+            listOf(1, 2, 3).forEach { days ->
+                RadioButton(selected = spec.handlingDays == days, onClick = { update(spec.copy(handlingDays = days)) })
+                Text(if (days == 1) "1 Tag" else "$days Tagen")
+            }
+        }
+    }
+    CheckRow("Abholung möglich", spec.pickup) { update(spec.copy(pickup = it)) }
+    if (!spec.isValid) {
+        Text(
+            "Bitte Versand oder Abholung anhaken.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+        )
+    }
+
+    Text("Zahlung", style = MaterialTheme.typography.labelLarge)
+    CheckRow("Sofortige Zahlung verlangen (nur bei Sofort-Kaufen)", spec.immediatePay) {
+        update(spec.copy(immediatePay = it))
+    }
+    Text(
+        "Die Zahlungsarten (PayPal, Karte, Google/Apple Pay, Lastschrift …) legt eBay selbst fest; " +
+            "dafür gibt es keine Auswahl.",
+        style = MaterialTheme.typography.bodySmall,
+    )
+}
+
+@Composable
+private fun CheckRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .selectable(selected = checked, role = Role.Checkbox, onClick = { onChange(!checked) }),
+    ) {
+        Checkbox(checked = checked, onCheckedChange = null)
+        Text(label)
     }
 }
