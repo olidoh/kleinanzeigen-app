@@ -197,7 +197,8 @@ class EbayTest {
         assertEquals("DAYS_7", body.path("listingDuration").asText())
         assertEquals("1.00", body.path("pricingSummary").path("auctionStartPrice").path("value").asText())
         assertTrue(body.path("pricingSummary").path("price").isMissingNode)
-        assertTrue(body.path("availableQuantity").isMissingNode)
+        assertEquals(1, body.path("availableQuantity").asInt())
+        assertTrue(mapper.readTree(EbayMapping.offerJson(auction, withQuantity = false)).path("availableQuantity").isMissingNode)
         assertTrue(body.path("listingPolicies").path("bestOfferTerms").isMissingNode)
 
         val withBuyNow = mapper.readTree(EbayMapping.offerJson(auction.copy(priceEur = 50)))
@@ -229,6 +230,23 @@ class EbayTest {
         assertEquals("POST", create.method)
         assertEquals("AUCTION", mapper.readTree(create.body.readUtf8()).path("format").asText())
         assertEquals("/sell/inventory/v1/offer/o-new/publish", server.takeRequest().path)
+    }
+
+    @Test
+    fun `auction offer is resent without quantity if ebay rejects it, errors name the step`() {
+        server.enqueue(json("", 204))
+        server.enqueue(json("""{"errors":[{"errorId":25713,"message":"not found"}]}""", 404))
+        server.enqueue(json("""{"errors":[{"errorId":25762,"message":"availableQuantity is not applicable"}]}""", 400))
+        server.enqueue(json("""{"offerId":"o-9"}""", 201))
+        server.enqueue(json("""{"errors":[{"errorId":25001,"message":"Systemfehler"}]}""", 500))
+
+        val e = assertFailsWith<EbayApiException> { client().publish(offer().copy(auction = EbayAuction(1, 7))) }
+        assertTrue(e.message!!.contains("Schritt: Angebot veröffentlichen, Fehler 25001"))
+
+        server.takeRequest()
+        server.takeRequest()
+        assertEquals(1, mapper.readTree(server.takeRequest().body.readUtf8()).path("availableQuantity").asInt())
+        assertTrue(mapper.readTree(server.takeRequest().body.readUtf8()).path("availableQuantity").isMissingNode)
     }
 
     @Test

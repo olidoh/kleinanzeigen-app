@@ -237,10 +237,11 @@ class EbayClient(
     /** Legt Artikel und Angebot an (oder aktualisiert sie) und veröffentlicht das Angebot. */
     fun publish(offer: EbayOffer): EbayPublishResult {
         val skuPath = java.net.URLEncoder.encode(offer.sku, "UTF-8")
-        send("PUT", "$apiHost/sell/inventory/v1/inventory_item/$skuPath", json(EbayMapping.inventoryItemJson(offer)))
+        step("Artikel anlegen") {
+            send("PUT", "$apiHost/sell/inventory/v1/inventory_item/$skuPath", json(EbayMapping.inventoryItemJson(offer)))
+        }
 
-        val offerBody = EbayMapping.offerJson(offer)
-        val existing = existingOffer(offer.sku)?.let { old ->
+        val existing = step("Vorhandenes Angebot suchen") { existingOffer(offer.sku) }?.let { old ->
             val format = old.path("format").asText("")
             if (format.isBlank() || format == EbayMapping.formatName(offer)) return@let old
             // Festpreis und Auktion lassen sich bei eBay nicht ineinander umwandeln.
@@ -250,15 +251,32 @@ class EbayClient(
                         ". Bitte das Angebot erst bei eBay beenden, dann hier neu einstellen.",
                 )
             }
-            send("DELETE", "$apiHost/sell/inventory/v1/offer/${old.path("offerId").asText()}", null)
+            step("Altes Angebot löschen") {
+                send("DELETE", "$apiHost/sell/inventory/v1/offer/${old.path("offerId").asText()}", null)
+            }
             null
         }
-        val offerId = existing?.path("offerId")?.asText()?.takeIf(String::isNotBlank)?.also { id ->
-            send("PUT", "$apiHost/sell/inventory/v1/offer/$id", json(EbayMapping.offerJson(offer, forUpdate = true)))
-        } ?: send("POST", "$apiHost/sell/inventory/v1/offer", json(offerBody)).path("offerId").asText("")
+        val existingId = existing?.path("offerId")?.asText()?.takeIf(String::isNotBlank)
+        fun saveOffer(withQuantity: Boolean): String = if (existingId != null) {
+            send("PUT", "$apiHost/sell/inventory/v1/offer/$existingId", json(EbayMapping.offerJson(offer, true, withQuantity)))
+            existingId
+        } else {
+            send("POST", "$apiHost/sell/inventory/v1/offer", json(EbayMapping.offerJson(offer, false, withQuantity)))
+                .path("offerId").asText("")
+        }
+        val offerId = step("Angebot anlegen") {
+            try {
+                saveOffer(withQuantity = true)
+            } catch (e: EbayApiException) {
+                // 25762: Stückzahl bei Auktionen nicht erlaubt – dann ohne sie.
+                if (offer.auction != null && e.errorIds.contains(25762)) saveOffer(withQuantity = false) else throw e
+            }
+        }
         if (offerId.isBlank()) throw EbayException("eBay hat das Angebot nicht angelegt.")
 
-        val result = send("POST", "$apiHost/sell/inventory/v1/offer/$offerId/publish", json("{}"))
+        val result = step("Angebot veröffentlichen") {
+            send("POST", "$apiHost/sell/inventory/v1/offer/$offerId/publish", json("{}"))
+        }
         val listingId = result.path("listingId").asText("")
         if (listingId.isBlank()) throw EbayException("eBay hat das Angebot nicht veröffentlicht.")
         val site = if (config.sandbox) "https://sandbox.ebay.de" else "https://www.ebay.de"
@@ -267,6 +285,13 @@ class EbayClient(
             url = "$site/itm/$listingId",
             warnings = result.path("warnings").map { it.path("message").asText() }.filter(String::isNotBlank),
         )
+    }
+
+    /** Nennt bei eBay-Fehlern den Schritt und die Fehlernummer, damit sich die Ursache eingrenzen lässt. */
+    private inline fun <T> step(name: String, block: () -> T): T = try {
+        block()
+    } catch (e: EbayApiException) {
+        throw e.inStep(name)
     }
 
     private fun existingOffer(sku: String): JsonNode? {
@@ -324,6 +349,11 @@ class EbayClient(
 
 /** Fehlerantwort von eBay mit den Fehlernummern, damit die App gezielt reagieren kann. */
 class EbayApiException(val status: Int, val errorIds: List<Int>, message: String) : EbayException(message) {
+    fun inStep(step: String): EbayApiException {
+        val ids = if (errorIds.isEmpty()) "" else ", Fehler " + errorIds.joinToString()
+        return EbayApiException(status, errorIds, "$message (Schritt: $step$ids)")
+    }
+
     companion object {
         fun from(status: Int, node: JsonNode): EbayApiException {
             val errors = node.path("errors")
