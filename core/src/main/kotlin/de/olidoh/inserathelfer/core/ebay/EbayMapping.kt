@@ -94,26 +94,49 @@ object EbayMapping {
         return EbayAuth.mapper.writeValueAsString(item)
     }
 
+    /** Laufzeiten, die eBay für Auktionen anbietet (in Tagen). */
+    val AUCTION_DAYS = listOf(1, 3, 5, 7, 10)
+
+    /** Auf ebay.de muss Sofort-Kaufen bei Auktionen in den meisten Kategorien mindestens 40 % über dem Startpreis liegen. */
+    fun minBuyNowEur(startPriceEur: Int): Int = (startPriceEur * 140 + 99) / 100
+
+    /** Ob [buyNowEur] (0 = kein Sofort-Kaufen) zum Startpreis passt. */
+    fun buyNowOk(startPriceEur: Int, buyNowEur: Int): Boolean = buyNowEur == 0 || buyNowEur >= minBuyNowEur(startPriceEur)
+
+    fun formatName(offer: EbayOffer): String = if (offer.auction != null) "AUCTION" else "FIXED_PRICE"
+
+    private fun money(eur: Int) = mapOf("value" to "$eur.00", "currency" to "EUR")
+
     internal fun offerJson(offer: EbayOffer, forUpdate: Boolean = false): String {
+        val auction = offer.auction
         val policies = buildMap {
             put("fulfillmentPolicyId", offer.fulfillmentPolicyId)
             put("paymentPolicyId", offer.paymentPolicyId)
             put("returnPolicyId", offer.returnPolicyId)
-            if (offer.bestOffer) put("bestOfferTerms", mapOf("bestOfferEnabled" to true))
+            // Preisvorschläge gibt es bei eBay nur für Festpreis-Angebote.
+            if (offer.bestOffer && auction == null) put("bestOfferTerms", mapOf("bestOfferEnabled" to true))
         }
         val body = buildMap {
             if (!forUpdate) {
                 put("sku", offer.sku)
                 put("marketplaceId", EbayClient.MARKETPLACE)
-                put("format", "FIXED_PRICE")
+                put("format", formatName(offer))
             }
-            put("availableQuantity", 1)
+            // Bei Auktionen lehnt eBay eine Stückzahl im Angebot ab (es gibt immer genau einen Artikel).
+            if (auction == null) put("availableQuantity", 1)
             put("categoryId", offer.categoryId)
             put("listingDescription", offer.description)
-            put("listingDuration", "GTC")
+            put("listingDuration", if (auction == null) "GTC" else "DAYS_${auction.durationDays}")
             put("listingPolicies", policies)
             put("merchantLocationKey", offer.locationKey)
-            put("pricingSummary", mapOf("price" to mapOf("value" to "${offer.priceEur}.00", "currency" to "EUR")))
+            put(
+                "pricingSummary",
+                buildMap {
+                    if (auction != null) put("auctionStartPrice", money(auction.startPriceEur))
+                    // Bei Auktionen ist das der optionale Sofort-Kaufen-Preis.
+                    if (auction == null || offer.priceEur > 0) put("price", money(offer.priceEur))
+                },
+            )
         }
         return EbayAuth.mapper.writeValueAsString(body)
     }
