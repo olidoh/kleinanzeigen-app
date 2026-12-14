@@ -240,6 +240,17 @@ class EbayTest {
     }
 
     @Test
+    fun `auction chosen in the review becomes an ebay auction and vb on kleinanzeigen`() {
+        val draft = ListingDraft("Lampe", "Text", 1, PriceType.AUCTION, "", "Gut", "")
+        assertTrue(EbayMapping.auction(draft))
+        assertEquals(1, EbayMapping.price(draft))
+        assertTrue(!EbayMapping.bestOffer(draft))
+        assertEquals(PriceType.NEGOTIABLE, draft.priceType.forKleinanzeigen)
+        assertTrue(draft.asShareText().contains("Preis: 1 € VB"))
+        assertEquals("Auktion ab 1 €", draft.priceLabel)
+    }
+
+    @Test
     fun `missing business policies trigger opt in`() {
         server.enqueue(json("""{"errors":[{"errorId":20403,"message":"User is not eligible for Business Policy."}]}""", 400))
         server.enqueue(json("{}"))

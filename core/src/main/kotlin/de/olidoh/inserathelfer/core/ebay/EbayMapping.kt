@@ -62,6 +62,9 @@ object EbayMapping {
 
     fun bestOffer(draft: ListingDraft): Boolean = draft.priceType == PriceType.NEGOTIABLE
 
+    /** In der Prüfansicht „Auktion“ gewählt: eBay-Angebot als Auktion mit dem Preis als Startpreis. */
+    fun auction(draft: ListingDraft): Boolean = draft.priceType == PriceType.AUCTION
+
     /**
      * eBay zeigt die Beschreibung als HTML an; Zeilenumbrüche bleiben so erhalten. Mit [provenance] wird der
      * Text zusätzlich maschinenlesbar als KI-generiert markiert (HTML-Kommentar, Art. 50 Abs. 2 KI-VO).
