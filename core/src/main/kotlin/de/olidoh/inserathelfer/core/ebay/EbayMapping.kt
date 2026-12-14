@@ -110,7 +110,12 @@ object EbayMapping {
 
     private fun money(eur: Int) = mapOf("value" to "$eur.00", "currency" to "EUR")
 
-    internal fun offerJson(offer: EbayOffer, forUpdate: Boolean = false): String {
+    /**
+     * [withQuantity]: Stückzahl 1 mitschicken. eBay verlangt sie laut Doku auch bei Auktionen („must be 1“),
+     * ohne sie scheitert das Veröffentlichen von Auktionen mit dem Systemfehler 25001. Manche Konten lehnen sie
+     * bei Auktionen dagegen mit 25762 ab; dann schickt [EbayClient.publish] das Angebot ohne sie erneut.
+     */
+    internal fun offerJson(offer: EbayOffer, forUpdate: Boolean = false, withQuantity: Boolean = true): String {
         val auction = offer.auction
         val policies = buildMap {
             put("fulfillmentPolicyId", offer.fulfillmentPolicyId)
@@ -125,8 +130,7 @@ object EbayMapping {
                 put("marketplaceId", EbayClient.MARKETPLACE)
                 put("format", formatName(offer))
             }
-            // Bei Auktionen lehnt eBay eine Stückzahl im Angebot ab (es gibt immer genau einen Artikel).
-            if (auction == null) put("availableQuantity", 1)
+            if (withQuantity) put("availableQuantity", 1)
             put("categoryId", offer.categoryId)
             put("listingDescription", offer.description)
             put("listingDuration", if (auction == null) "GTC" else "DAYS_${auction.durationDays}")
