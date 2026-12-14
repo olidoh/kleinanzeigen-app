@@ -35,11 +35,15 @@ data class EbayPolicies(
     val isComplete get() = fulfillment.isNotEmpty() && payment.isNotEmpty() && returns.isNotEmpty()
 }
 
-/** Alles, was für ein Angebot zum Festpreis auf ebay.de nötig ist. */
+/** Auktion statt Festpreis: Startpreis und Laufzeit (siehe [EbayMapping.AUCTION_DAYS]). */
+data class EbayAuction(val startPriceEur: Int, val durationDays: Int)
+
+/** Alles, was für ein Angebot auf ebay.de nötig ist (Festpreis oder, mit [auction], Auktion). */
 data class EbayOffer(
     val sku: String,
     val title: String,
     val description: String,
+    /** Festpreis; bei Auktionen der Sofort-Kaufen-Preis, 0 = ohne Sofort-Kaufen. */
     val priceEur: Int,
     val bestOffer: Boolean,
     val categoryId: String,
@@ -51,6 +55,7 @@ data class EbayOffer(
     val paymentPolicyId: String,
     val returnPolicyId: String,
     val locationKey: String,
+    val auction: EbayAuction? = null,
 )
 
 data class EbayPublishResult(val listingId: String, val url: String, val warnings: List<String>)
@@ -192,7 +197,20 @@ class EbayClient(
         send("PUT", "$apiHost/sell/inventory/v1/inventory_item/$skuPath", json(EbayMapping.inventoryItemJson(offer)))
 
         val offerBody = EbayMapping.offerJson(offer)
-        val offerId = existingOfferId(offer.sku)?.also { id ->
+        val existing = existingOffer(offer.sku)?.let { old ->
+            val format = old.path("format").asText("")
+            if (format.isBlank() || format == EbayMapping.formatName(offer)) return@let old
+            // Festpreis und Auktion lassen sich bei eBay nicht ineinander umwandeln.
+            if (old.path("status").asText("") == "PUBLISHED") {
+                throw EbayException(
+                    "Dieser Artikel läuft bei eBay schon als " + (if (format == "AUCTION") "Auktion" else "Festpreis") +
+                        ". Bitte das Angebot erst bei eBay beenden, dann hier neu einstellen.",
+                )
+            }
+            send("DELETE", "$apiHost/sell/inventory/v1/offer/${old.path("offerId").asText()}", null)
+            null
+        }
+        val offerId = existing?.path("offerId")?.asText()?.takeIf(String::isNotBlank)?.also { id ->
             send("PUT", "$apiHost/sell/inventory/v1/offer/$id", json(EbayMapping.offerJson(offer, forUpdate = true)))
         } ?: send("POST", "$apiHost/sell/inventory/v1/offer", json(offerBody)).path("offerId").asText("")
         if (offerId.isBlank()) throw EbayException("eBay hat das Angebot nicht angelegt.")
@@ -208,12 +226,13 @@ class EbayClient(
         )
     }
 
-    private fun existingOfferId(sku: String): String? {
+    private fun existingOffer(sku: String): JsonNode? {
         val url = "$apiHost/sell/inventory/v1/offer".toHttpUrl().newBuilder()
             .addQueryParameter("sku", sku).addQueryParameter("marketplace_id", MARKETPLACE).build().toString()
         return try {
-            get(url).path("offers").firstOrNull { it.path("marketplaceId").asText() == MARKETPLACE }
-                ?.path("offerId")?.asText()?.takeIf(String::isNotBlank)
+            get(url).path("offers").firstOrNull {
+                it.path("marketplaceId").asText() == MARKETPLACE && it.path("offerId").asText().isNotBlank()
+            }
         } catch (e: EbayApiException) {
             // 404 bzw. 25713: Zu dieser SKU gibt es noch kein Angebot.
             if (e.status == 404 || e.errorIds.contains(25713)) null else throw e

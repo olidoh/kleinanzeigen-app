@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import de.olidoh.inserathelfer.core.AiProvenance
 import de.olidoh.inserathelfer.core.ListingDraft
 import de.olidoh.inserathelfer.core.ebay.EbayAspect
+import de.olidoh.inserathelfer.core.ebay.EbayAuction
 import de.olidoh.inserathelfer.core.ebay.EbayAuth
 import de.olidoh.inserathelfer.core.ebay.EbayCategory
 import de.olidoh.inserathelfer.core.ebay.EbayClient
@@ -143,6 +144,12 @@ class EbayFlow(val settings: EbaySettings, private val scope: CoroutineScope) {
     var title by mutableStateOf("")
     var priceEur by mutableStateOf(0)
     var bestOffer by mutableStateOf(false)
+
+    /** Auktion statt Festpreis; [priceEur] ist dann der freiwillige Sofort-Kaufen-Preis (0 = ohne). */
+    var auction by mutableStateOf(false)
+    var startPriceEur by mutableStateOf(1)
+    var auctionDays by mutableStateOf(7)
+
     var categoryQuery by mutableStateOf("")
     var categories by mutableStateOf<List<EbayCategory>>(emptyList())
         private set
@@ -184,6 +191,9 @@ class EbayFlow(val settings: EbaySettings, private val scope: CoroutineScope) {
         title = EbayMapping.title(draft)
         priceEur = EbayMapping.price(draft)
         bestOffer = EbayMapping.bestOffer(draft)
+        auction = false
+        startPriceEur = 1
+        auctionDays = 7
         draftCondition = draft.condition
         categoryQuery = draft.title
         category = null
@@ -231,8 +241,12 @@ class EbayFlow(val settings: EbaySettings, private val scope: CoroutineScope) {
     val missingRequired: List<String>
         get() = aspects.filter { it.required && aspectValues[it.name].isNullOrBlank() }.map { it.name }
 
+    /** Preisangaben vollständig: Festpreis ab 1 €, bzw. Startpreis ab 1 € und Sofort-Kaufen passend dazu. */
+    val priceOk: Boolean
+        get() = if (auction) startPriceEur >= 1 && EbayMapping.buyNowOk(startPriceEur, priceEur) else priceEur >= 1
+
     val canPublish: Boolean
-        get() = loggedIn && busy == null && category != null && title.isNotBlank() && priceEur >= 1 &&
+        get() = loggedIn && busy == null && category != null && title.isNotBlank() && priceOk &&
             fulfillmentId.isNotBlank() && paymentId.isNotBlank() && returnId.isNotBlank() &&
             postalCode.filter(Char::isDigit).length == 5 && missingRequired.isEmpty()
 
@@ -269,6 +283,7 @@ class EbayFlow(val settings: EbaySettings, private val scope: CoroutineScope) {
                 paymentPolicyId = paymentId,
                 returnPolicyId = returnId,
                 locationKey = location,
+                auction = if (auction) EbayAuction(startPriceEur, auctionDays) else null,
             )
             val published = c.publish(offer)
             withContext(Dispatchers.Main) {

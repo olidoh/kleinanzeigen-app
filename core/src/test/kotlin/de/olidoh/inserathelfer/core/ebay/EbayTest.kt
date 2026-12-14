@@ -190,6 +190,56 @@ class EbayTest {
     }
 
     @Test
+    fun `auction offer carries start price, duration and optional buy it now`() {
+        val auction = offer().copy(priceEur = 0, auction = EbayAuction(startPriceEur = 1, durationDays = 7))
+        val body = mapper.readTree(EbayMapping.offerJson(auction))
+        assertEquals("AUCTION", body.path("format").asText())
+        assertEquals("DAYS_7", body.path("listingDuration").asText())
+        assertEquals("1.00", body.path("pricingSummary").path("auctionStartPrice").path("value").asText())
+        assertTrue(body.path("pricingSummary").path("price").isMissingNode)
+        assertTrue(body.path("availableQuantity").isMissingNode)
+        assertTrue(body.path("listingPolicies").path("bestOfferTerms").isMissingNode)
+
+        val withBuyNow = mapper.readTree(EbayMapping.offerJson(auction.copy(priceEur = 50)))
+        assertEquals("50.00", withBuyNow.path("pricingSummary").path("price").path("value").asText())
+
+        assertEquals(2, EbayMapping.minBuyNowEur(1))
+        assertEquals(140, EbayMapping.minBuyNowEur(100))
+        assertTrue(EbayMapping.buyNowOk(10, 0))
+        assertTrue(!EbayMapping.buyNowOk(10, 13))
+        assertTrue(EbayMapping.buyNowOk(10, 14))
+    }
+
+    @Test
+    fun `switching an unpublished fixed price offer to auction recreates it`() {
+        server.enqueue(json("", 204))
+        server.enqueue(json("""{"offers":[{"offerId":"o-old","marketplaceId":"EBAY_DE","format":"FIXED_PRICE","status":"UNPUBLISHED"}]}"""))
+        server.enqueue(json("", 204)) // Löschen
+        server.enqueue(json("""{"offerId":"o-new"}""", 201))
+        server.enqueue(json("""{"listingId":"43"}"""))
+
+        client().publish(offer().copy(auction = EbayAuction(1, 5)))
+
+        server.takeRequest()
+        server.takeRequest()
+        val delete = server.takeRequest()
+        assertEquals("DELETE", delete.method)
+        assertEquals("/sell/inventory/v1/offer/o-old", delete.path)
+        val create = server.takeRequest()
+        assertEquals("POST", create.method)
+        assertEquals("AUCTION", mapper.readTree(create.body.readUtf8()).path("format").asText())
+        assertEquals("/sell/inventory/v1/offer/o-new/publish", server.takeRequest().path)
+    }
+
+    @Test
+    fun `a running fixed price listing is not silently turned into an auction`() {
+        server.enqueue(json("", 204))
+        server.enqueue(json("""{"offers":[{"offerId":"o-old","marketplaceId":"EBAY_DE","format":"FIXED_PRICE","status":"PUBLISHED"}]}"""))
+        val e = assertFailsWith<EbayException> { client().publish(offer().copy(auction = EbayAuction(1, 7))) }
+        assertTrue(e.message!!.contains("Festpreis"))
+    }
+
+    @Test
     fun `missing business policies trigger opt in`() {
         server.enqueue(json("""{"errors":[{"errorId":20403,"message":"User is not eligible for Business Policy."}]}""", 400))
         server.enqueue(json("{}"))

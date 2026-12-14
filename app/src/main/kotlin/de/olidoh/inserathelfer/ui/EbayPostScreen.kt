@@ -116,20 +116,71 @@ fun EbayPostScreen(vm: ListingViewModel) {
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
-            OutlinedTextField(
-                value = if (flow.priceEur > 0) flow.priceEur.toString() else "",
-                onValueChange = { v -> flow.priceEur = v.filter(Char::isDigit).take(7).toIntOrNull() ?: 0 },
-                label = { Text("Sofort-Kaufen-Preis in €") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.weight(1f)) {
-                    Text("Preisvorschläge erlauben", style = MaterialTheme.typography.titleSmall)
-                    Text("Entspricht „VB“ bei Kleinanzeigen.", style = MaterialTheme.typography.bodySmall)
+            Text("Angebotsform", style = MaterialTheme.typography.titleSmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                listOf(false to "Festpreis", true to "Auktion").forEach { (isAuction, label) ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.selectable(
+                            selected = flow.auction == isAuction,
+                            role = Role.RadioButton,
+                            onClick = {
+                                if (flow.auction != isAuction) {
+                                    flow.auction = isAuction
+                                    // Bei der Auktion ist Sofort-Kaufen freiwillig und startet leer.
+                                    flow.priceEur = if (isAuction) 0 else maxOf(flow.priceEur, EbayMapping.price(draft))
+                                }
+                            },
+                        ),
+                    ) {
+                        RadioButton(selected = flow.auction == isAuction, onClick = null)
+                        Text(label, modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 8.dp))
+                    }
                 }
-                Switch(checked = flow.bestOffer, onCheckedChange = { flow.bestOffer = it })
+            }
+            if (flow.auction) {
+                OutlinedTextField(
+                    value = if (flow.startPriceEur > 0) flow.startPriceEur.toString() else "",
+                    onValueChange = { v -> flow.startPriceEur = v.filter(Char::isDigit).take(7).toIntOrNull() ?: 0 },
+                    label = { Text("Startpreis in €") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                ChoiceField(
+                    label = "Laufzeit",
+                    value = daysLabel(flow.auctionDays),
+                    options = EbayMapping.AUCTION_DAYS.map(::daysLabel),
+                    freeText = false,
+                    onChange = { label -> EbayMapping.AUCTION_DAYS.firstOrNull { daysLabel(it) == label }?.let { flow.auctionDays = it } },
+                )
+                val minBuyNow = EbayMapping.minBuyNowEur(flow.startPriceEur)
+                OutlinedTextField(
+                    value = if (flow.priceEur > 0) flow.priceEur.toString() else "",
+                    onValueChange = { v -> flow.priceEur = v.filter(Char::isDigit).take(7).toIntOrNull() ?: 0 },
+                    label = { Text("Sofort-Kaufen-Preis in € (freiwillig)") },
+                    supportingText = { Text("Leer lassen für eine reine Auktion. Sonst mindestens $minBuyNow € (40 % über dem Startpreis).") },
+                    isError = !EbayMapping.buyNowOk(flow.startPriceEur, flow.priceEur),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            } else {
+                OutlinedTextField(
+                    value = if (flow.priceEur > 0) flow.priceEur.toString() else "",
+                    onValueChange = { v -> flow.priceEur = v.filter(Char::isDigit).take(7).toIntOrNull() ?: 0 },
+                    label = { Text("Sofort-Kaufen-Preis in €") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Preisvorschläge erlauben", style = MaterialTheme.typography.titleSmall)
+                        Text("Entspricht „VB“ bei Kleinanzeigen.", style = MaterialTheme.typography.bodySmall)
+                    }
+                    Switch(checked = flow.bestOffer, onCheckedChange = { flow.bestOffer = it })
+                }
             }
             Text("Beschreibung und Fotos kommen aus der Prüfansicht.", style = MaterialTheme.typography.bodySmall)
 
@@ -248,7 +299,12 @@ fun EbayPostScreen(vm: ListingViewModel) {
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(if (flow.result != null) "Angebot aktualisieren" else "Jetzt bei eBay einstellen") }
             Text(
-                "Das Angebot geht sofort online (Festpreis, gültig bis auf Widerruf). eBay berechnet dafür ggf. Gebühren.",
+                if (flow.auction) {
+                    "Die Auktion startet sofort und läuft ${daysLabel(flow.auctionDays)}. Das höchste Gebot ist verbindlich " +
+                        "(auch wenn es nur beim Startpreis liegt). eBay berechnet dafür ggf. Gebühren."
+                } else {
+                    "Das Angebot geht sofort online (Festpreis, gültig bis auf Widerruf). eBay berechnet dafür ggf. Gebühren."
+                },
                 style = MaterialTheme.typography.bodySmall,
             )
             OutlinedButton(
@@ -322,3 +378,5 @@ private fun ChoiceField(label: String, value: String, options: List<String>, fre
 }
 
 private const val MAX_SHOWN_OPTIONS = 50
+
+private fun daysLabel(days: Int) = if (days == 1) "1 Tag" else "$days Tage"
