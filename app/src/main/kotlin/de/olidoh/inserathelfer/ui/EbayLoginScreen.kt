@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -24,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -42,7 +44,9 @@ import de.olidoh.inserathelfer.ListingViewModel
 fun EbayLoginScreen(vm: ListingViewModel) {
     val flow = vm.ebay
     var progress by remember { mutableStateOf(0) }
-    val startUrl = remember { flow.startLogin() }
+    // Jeder neue Versuch startet die Anmeldung mit frischem state und neuem WebView.
+    var attempt by remember { mutableStateOf(0) }
+    val startUrl = remember(attempt) { flow.startLogin() }
 
     Scaffold(
         topBar = {
@@ -72,7 +76,12 @@ fun EbayLoginScreen(vm: ListingViewModel) {
                     modifier = Modifier.padding(12.dp),
                 )
             }
-            AndroidView(
+            if (flow.loginError != null && !flow.loginBusy) {
+                TextButton(onClick = { attempt++ }, modifier = Modifier.padding(horizontal = 4.dp)) {
+                    Text("Erneut versuchen")
+                }
+            }
+            key(attempt) { AndroidView(
                 modifier = Modifier.fillMaxSize(),
                 factory = { context ->
                     WebView(context).apply {
@@ -99,7 +108,7 @@ fun EbayLoginScreen(vm: ListingViewModel) {
                     }
                 },
                 onRelease = { it.destroy() },
-            )
+            ) }
         }
     }
 }
