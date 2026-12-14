@@ -1,10 +1,23 @@
 package de.olidoh.inserathelfer.core
 
-/** Preisart, wie sie Kleinanzeigen beim Aufgeben einer Anzeige anbietet. */
+/**
+ * Preisart, wie sie Kleinanzeigen beim Aufgeben einer Anzeige anbietet, plus [AUCTION] nur für eBay
+ * ([ListingDraft.priceEur] ist dann der Startpreis).
+ */
 enum class PriceType(val label: String) {
     FIXED("Festpreis"),
     NEGOTIABLE("VB"),
     FREE("Zu verschenken"),
+    AUCTION("Auktion (nur eBay)"),
+    ;
+
+    /** Kleinanzeigen kennt keine Auktionen; dort wird daraus VB. */
+    val forKleinanzeigen: PriceType get() = if (this == AUCTION) NEGOTIABLE else this
+
+    companion object {
+        /** Preisarten, die die KI vorschlagen darf (Auktion wählt nur der Nutzer). */
+        val SUGGESTABLE = listOf(FIXED, NEGOTIABLE, FREE)
+    }
 }
 
 /** Zustand, wie ihn Kleinanzeigen in vielen Kategorien abfragt. */
@@ -24,6 +37,7 @@ data class ListingDraft(
     val priceLabel: String
         get() = when (priceType) {
             PriceType.FREE -> PriceType.FREE.label
+            PriceType.AUCTION -> "Auktion ab $priceEur €"
             else -> "$priceEur € ${priceType.label}"
         }
 
@@ -33,7 +47,8 @@ data class ListingDraft(
         appendLine()
         appendLine(description)
         appendLine()
-        appendLine("Preis: $priceLabel")
+        // Der Text geht zu Kleinanzeigen, dort gibt es keine Auktionen.
+        appendLine("Preis: ${copy(priceType = priceType.forKleinanzeigen).priceLabel}")
         append("Kategorie: $category · Zustand: $condition")
     }
 

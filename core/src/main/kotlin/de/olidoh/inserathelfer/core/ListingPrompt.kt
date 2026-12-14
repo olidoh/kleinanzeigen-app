@@ -68,7 +68,7 @@ object ListingPrompt {
         "title" to mapOf("type" to "string", "description" to "Anzeigentitel, höchstens 65 Zeichen"),
         "description" to mapOf("type" to "string", "description" to "Anzeigentext"),
         "priceEur" to mapOf("type" to "integer", "description" to "Preisvorschlag in ganzen Euro"),
-        "priceType" to mapOf("type" to "string", "enum" to PriceType.entries.map { it.name }),
+        "priceType" to mapOf("type" to "string", "enum" to PriceType.SUGGESTABLE.map { it.name }),
         "category" to mapOf("type" to "string", "description" to "Kategoriepfad bei Kleinanzeigen"),
         "condition" to mapOf("type" to "string", "enum" to CONDITIONS),
         "priceReasoning" to mapOf("type" to "string", "description" to "Kurze Begründung des Preises"),
@@ -107,7 +107,8 @@ object ListingPrompt {
 
         val title = text("title")
         if (title.isEmpty()) throw ListingException("Die KI hat keinen Titel geliefert.")
-        val priceType = runCatching { PriceType.valueOf(text("priceType")) }.getOrDefault(PriceType.NEGOTIABLE)
+        val priceType = runCatching { PriceType.valueOf(text("priceType")) }.getOrNull()
+            ?.takeIf { it in PriceType.SUGGESTABLE } ?: PriceType.NEGOTIABLE
         val condition = text("condition").takeIf { it in CONDITIONS } ?: "Gut"
         return ListingDraft(
             title = title.clampAtWord(ListingDraft.MAX_TITLE_LENGTH),

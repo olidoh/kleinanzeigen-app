@@ -53,7 +53,7 @@ class KleinanzeigenWebFiller(
             .put("title", draft.title)
             .put("description", draft.description)
             .put("price", if (draft.priceType == PriceType.FREE) "" else draft.priceEur.toString())
-            .put("priceType", draft.priceType.label)
+            .put("priceType", draft.priceType.forKleinanzeigen.label)
             .put("condition", draft.condition)
             .put("category", draft.category)
             .put("auto", auto)

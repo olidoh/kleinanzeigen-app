@@ -118,18 +118,32 @@ fun ReviewScreen(vm: ListingViewModel) {
                 PriceType.entries.forEach { type ->
                     FilterChip(
                         selected = draft.priceType == type,
-                        onClick = { vm.updateDraft { it.copy(priceType = type) } },
+                        onClick = {
+                            vm.updateDraft { it.copy(priceType = type) }
+                            // Auktionen gibt es nur bei eBay.
+                            if (type == PriceType.AUCTION) vm.choosePlatform(Platform.EBAY)
+                        },
                         label = { Text(type.label) },
                     )
                 }
             }
             if (draft.priceType != PriceType.FREE) {
                 CopyableField(
-                    label = "Preis in €",
+                    label = if (draft.priceType == PriceType.AUCTION) "Startpreis in €" else "Preis in €",
                     value = draft.priceEur.toString(),
                     onChange = { v -> vm.updateDraft { it.copy(priceEur = v.filter(Char::isDigit).take(7).toIntOrNull() ?: 0) } },
                     onCopy = { copy("Preis", draft.priceEur.toString()) },
                     keyboardType = KeyboardType.Number,
+                )
+            }
+            if (draft.priceType == PriceType.AUCTION) {
+                Text(
+                    if (vm.platform == Platform.EBAY) {
+                        "Laufzeit und Sofort-Kaufen-Preis stellst du auf der nächsten Seite ein."
+                    } else {
+                        "Kleinanzeigen kennt keine Auktionen; dort wird die Anzeige mit VB eingestellt."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
                 )
             }
             if (draft.priceReasoning.isNotBlank()) {

@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import de.olidoh.inserathelfer.core.AiProvenance
 import de.olidoh.inserathelfer.core.ListingDraft
+import de.olidoh.inserathelfer.core.PriceType
 import de.olidoh.inserathelfer.core.ebay.EbayAspect
 import de.olidoh.inserathelfer.core.ebay.EbayAuction
 import de.olidoh.inserathelfer.core.ebay.EbayAuth
@@ -183,17 +184,18 @@ class EbayFlow(val settings: EbaySettings, private val scope: CoroutineScope) {
         aiProvenance: AiProvenance? = null,
     ) {
         provenance = aiProvenance
-        if (preparedFor == listingKey && error == null) return
+        if (preparedFor == listingKey && error == null) {
+            // Preisart in der Prüfansicht geändert: Festpreis/Auktion hier nachziehen.
+            if (preparedPriceType != draft.priceType) applyPrice(draft)
+            return
+        }
         preparedFor = listingKey
         client = null
         result = previous
         error = null
         title = EbayMapping.title(draft)
-        priceEur = EbayMapping.price(draft)
-        bestOffer = EbayMapping.bestOffer(draft)
-        auction = false
-        startPriceEur = 1
         auctionDays = 7
+        applyPrice(draft)
         draftCondition = draft.condition
         categoryQuery = draft.title
         category = null
@@ -212,6 +214,16 @@ class EbayFlow(val settings: EbaySettings, private val scope: CoroutineScope) {
             }
             searchNow(draft.title)
         }
+    }
+
+    private var preparedPriceType: PriceType? = null
+
+    private fun applyPrice(draft: ListingDraft) {
+        preparedPriceType = draft.priceType
+        auction = EbayMapping.auction(draft)
+        bestOffer = EbayMapping.bestOffer(draft)
+        startPriceEur = if (auction) EbayMapping.price(draft) else 1
+        priceEur = if (auction) 0 else EbayMapping.price(draft)
     }
 
     private fun pick(ids: List<String>, remembered: String) = if (remembered in ids) remembered else ids.firstOrNull().orEmpty()
