@@ -68,7 +68,8 @@ class EbayFlow(val settings: EbaySettings, private val scope: CoroutineScope) {
 
     /**
      * Für jede Adresse, die der WebView öffnen will. True, wenn es die Rückleitung nach der Anmeldung
-     * war; dann soll der WebView sie nicht mehr laden. [onDone] meldet Erfolg (true) oder Abbruch.
+     * war; dann soll der WebView sie nicht mehr laden. [onDone] meldet nur den Erfolg; schlägt die
+     * Anmeldung fehl, steht der Grund in [loginError] und der Anmeldebildschirm bleibt offen.
      */
     fun handleRedirect(url: String, onDone: (Boolean) -> Unit): Boolean {
         val auth = EbayAuth(settings.config())
@@ -76,7 +77,6 @@ class EbayFlow(val settings: EbaySettings, private val scope: CoroutineScope) {
             null -> return false
             is EbayRedirect.Denied -> {
                 loginError = "Anmeldung abgebrochen: ${result.reason}"
-                onDone(false)
             }
             is EbayRedirect.Code -> {
                 loginBusy = true
@@ -91,8 +91,9 @@ class EbayFlow(val settings: EbaySettings, private val scope: CoroutineScope) {
                         accountName = name
                         onDone(true)
                     } catch (e: EbayException) {
-                        loginError = e.message
-                        onDone(false)
+                        loginError = e.message ?: "Die Anmeldung bei eBay hat nicht geklappt."
+                    } catch (e: Exception) {
+                        loginError = "Die Anmeldung bei eBay hat nicht geklappt: ${e.message ?: e.javaClass.simpleName}"
                     } finally {
                         loginBusy = false
                     }

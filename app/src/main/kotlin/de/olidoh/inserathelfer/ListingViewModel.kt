@@ -119,6 +119,8 @@ class ListingViewModel(app: Application) : AndroidViewModel(app) {
 
     fun onEbayLoginFinished(success: Boolean) {
         val target = afterEbayLogin
+        // Beim Verlassen nach einer gescheiterten Anmeldung den Grund in der Prüfansicht weiter zeigen.
+        if (!success) ebay.loginError?.let { error = "eBay-Anmeldung hat nicht geklappt: $it" }
         if (success && target == Screen.EBAY_POST) openEbayPost() else screen = if (target == Screen.EBAY_POST) Screen.REVIEW else target
     }
 
