@@ -78,6 +78,10 @@ Secrets mit `npx wrangler secret put <NAME>` setzen (siehe `wrangler.toml`).
    - **App ID (Client ID)**: wird gebraucht
    - **Cert ID (Client Secret)**: geheim, wird gebraucht
    - Dev ID: wird nicht gebraucht
+5. Unter dem Production-Keyset auf **Enable OAuth** klicken, falls der Link dort steht. Ohne diesen Schritt
+   lehnt eBay die Anmeldung in der App mit `invalid_scope` ab. Danach erscheint der Link **OAuth Scopes**;
+   unter „Authorization Code Grant“ müssen `api_scope`, `sell.inventory`, `sell.account` und
+   `commerce.identity.readonly` stehen.
 
 ## Schritt 5: Weiterleitungsadresse (RuName) anlegen
 
