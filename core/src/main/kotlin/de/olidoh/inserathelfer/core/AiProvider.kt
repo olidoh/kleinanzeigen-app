@@ -16,7 +16,7 @@ enum class AiProvider(
         label = "Claude (Anthropic)",
         kind = Kind.CLAUDE,
         defaultBaseUrl = "https://api.anthropic.com",
-        defaultModel = "claude-opus-5-5",
+        defaultModel = "claude-opus-5-6",
         keyUrl = "https://console.anthropic.com/settings/keys",
         hint = "Schlüssel beginnt mit sk-ant-.",
     ),

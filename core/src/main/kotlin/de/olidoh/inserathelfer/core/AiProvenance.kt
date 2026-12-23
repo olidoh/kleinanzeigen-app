@@ -15,7 +15,7 @@ import java.time.Instant
 data class AiProvenance(
     /** Anzeigename des KI-Anbieters, z. B. „Claude (Anthropic)“. */
     val provider: String,
-    /** Verwendetes Modell, z. B. `claude-opus-5-5`. */
+    /** Verwendetes Modell, z. B. `claude-opus-5-6`. */
     val model: String,
     /** Zeitpunkt der Erzeugung (Millisekunden seit 1970, UTC). */
     val generatedAt: Long,

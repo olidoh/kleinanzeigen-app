@@ -15,7 +15,7 @@ class AiProvenanceTest {
     lateinit var tmp: File
 
     private val draft = ListingDraft("Fahrrad 28 Zoll", "Gut erhalten.", 120, PriceType.NEGOTIABLE, "Fahrräder", "Gut", "")
-    private val provenance = AiProvenance("Claude (Anthropic)", "claude-opus-5-5", 1_796_000_000_000L, "1.1.0")
+    private val provenance = AiProvenance("Claude (Anthropic)", "claude-opus-5-6", 1_796_000_000_000L, "1.1.0")
 
     @Test
     fun `Hinweis wird angehaengt und nicht doppelt`() {

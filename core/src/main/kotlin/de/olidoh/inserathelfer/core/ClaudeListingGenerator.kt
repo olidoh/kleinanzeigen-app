@@ -134,7 +134,7 @@ class ClaudeListingGenerator(
     }
 
     companion object {
-        const val DEFAULT_MODEL = "claude-opus-5-5"
+        const val DEFAULT_MODEL = "claude-opus-5-6"
         const val ANTHROPIC_BASE_URL = "https://api.anthropic.com"
 
         private val OUTPUT_SCHEMA: JsonOutputFormat.Schema = JsonOutputFormat.Schema.builder()

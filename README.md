@@ -45,7 +45,7 @@ Jeder Nutzer wählt in den Einstellungen einen Anbieter und trägt seinen eigene
 
 | Anbieter | Anbindung | Vorgabe-Modell |
 |---|---|---|
-| Claude (Anthropic) | offizielles Anthropic-SDK, festes Antwortschema | `claude-opus-5-5` |
+| Claude (Anthropic) | offizielles Anthropic-SDK, festes Antwortschema | `claude-opus-5-6` |
 | Mistral | `https://api.mistral.ai/v1/chat/completions` | `mistral-medium-2508` |
 | Langdock (GPT-Modelle) | `https://api.langdock.com/openai/eu/v1/chat/completions` | `gpt-5-mini` (je nach Workspace) |
 | Langdock (Claude-Modelle) | `https://api.langdock.com/anthropic/eu/v1/messages` über das Anthropic-SDK | `claude-sonnet-4-6-default` |

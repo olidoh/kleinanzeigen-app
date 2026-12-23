@@ -62,7 +62,7 @@ class ClaudeListingGeneratorTest {
         val params = generator.buildParams(List(7) { byteArrayOf(1, 2, 3) }, "Kratzer an der Seite")
         val body = jsonMapper().writeValueAsString(params._body())
         assertEquals(ListingGenerator.MAX_IMAGES, Regex("\"type\":\"image\"").findAll(body).count())
-        assertTrue(body.contains("\"model\":\"claude-opus-5-5\""))
+        assertTrue(body.contains("\"model\":\"claude-opus-5-6\""))
         assertTrue(body.contains("\"fallbacks\":\"default\""))
         assertTrue(body.contains("\"additionalProperties\":false"))
         assertTrue(body.contains("Kratzer an der Seite"))
