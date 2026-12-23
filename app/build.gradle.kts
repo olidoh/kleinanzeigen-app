@@ -32,8 +32,8 @@ android {
         targetSdk = 36
         // Version der Veröffentlichung (Intune / Managed Google Play). Nur über tools/version_erhoehen.py ändern;
         // Google Play lehnt gleiche oder kleinere Nummern ab. Debug-Builds zählen stattdessen pro CI-Lauf hoch (unten).
-        versionCode = 110
-        versionName = "1.1.9"
+        versionCode = 111
+        versionName = "1.1.10"
 
         buildConfigField("String", "EBAY_CLIENT_ID", quoted(ebayValue("EBAY_CLIENT_ID")))
         buildConfigField("String", "EBAY_RUNAME", quoted(ebayValue("EBAY_RUNAME")))
