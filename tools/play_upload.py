@@ -53,11 +53,16 @@ def main():
 
         try:
             edits.commit(packageName=a.package, editId=edit_id).execute()
+            print(f"Freigegeben auf Track '{a.track}': {a.release_name} ({a.version_code})")
         except HttpError as e:
             if "changesNotSentForReview" not in str(e):
                 raise
+            # Google nimmt die Aenderung nur an, wenn sie NICHT automatisch zur Pruefung/Veroeffentlichung geht.
+            # Ursache steht in der Play Console (z. B. "Verwaltete Veroeffentlichung" an oder offene Pflichtangaben).
             edits.commit(packageName=a.package, editId=edit_id, changesNotSentForReview=True).execute()
-        print(f"Freigegeben auf Track '{a.track}': {a.release_name} ({a.version_code})")
+            print(f"::warning::Version {a.release_name} ({a.version_code}) liegt auf Track '{a.track}', ist aber NOCH NICHT "
+                  "veroeffentlicht: Google hat die Aenderung nicht automatisch zur Pruefung gesendet. In der Play Console "
+                  "unter 'Publishing-Uebersicht' die Aenderungen senden bzw. 'Verwaltete Veroeffentlichung' pruefen.")
     except BaseException:
         try:
             edits.delete(packageName=a.package, editId=edit_id).execute()

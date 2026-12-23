@@ -77,6 +77,7 @@ aktiv, die App in Managed Google Play (Intune) erneut **genehmigen**, sonst blei
 | `Version … bereits veröffentlicht` | Diese Version gibt es schon → Schritt 2. |
 | `Package not found` / 404 | App wurde noch nicht einmalig über Intune angelegt (Einrichtung, Schritt 3). |
 | HTTP 403 / `The caller does not have permission` | Dienstkonto hat für diese App keine Release-Rechte (Einrichtung, Schritt 4), teils bis zu 24 h Wartezeit. |
+| Warnung `… NOCH NICHT veröffentlicht` (Lauf trotzdem grün) | Google hat die Version angenommen, aber nicht automatisch freigegeben. Play Console › App › *Publishing-Übersicht*: Änderungen senden bzw. *Verwaltete Veröffentlichung* ausschalten. |
 
 ## Store-Eintrag
 
