@@ -24,7 +24,9 @@ import de.olidoh.inserathelfer.data.EbaySettings
 import de.olidoh.inserathelfer.data.Platform
 import de.olidoh.inserathelfer.ebay.EbayFlow
 import de.olidoh.inserathelfer.image.ImagePreparer
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -32,6 +34,12 @@ import java.io.File
 import java.util.concurrent.Executors
 
 enum class Screen { SETTINGS, CAPTURE, DETAILS, REVIEW, POST, HISTORY, EBAY_LOGIN, EBAY_POST }
+
+/** Stand des Schlüssel-Tests in den Einstellungen. */
+sealed interface KeyTest {
+    data object Running : KeyTest
+    data class Done(val ok: Boolean, val message: String) : KeyTest
+}
 
 class ListingViewModel(app: Application) : AndroidViewModel(app) {
 
@@ -145,6 +153,38 @@ class ListingViewModel(app: Application) : AndroidViewModel(app) {
         settings.save(provider, apiKey.ifBlank { null }, model, baseUrl)
         aiConfig = settings.currentConfig()
         if (aiConfig != null) screen = Screen.CAPTURE
+    }
+
+    /** Laufender oder letzter Schlüssel-Test; null, solange für die aktuellen Eingaben nicht getestet wurde. */
+    var keyTest by mutableStateOf<KeyTest?>(null)
+        private set
+    private var keyTestJob: Job? = null
+
+    /** Testet die Eingaben, ohne sie zu speichern. Leerer Schlüssel: den gespeicherten testen. */
+    fun testProvider(provider: AiProvider, apiKey: String, model: String, baseUrl: String) {
+        val key = apiKey.ifBlank { settings.apiKey(provider) } ?: return
+        val url = if (provider.hasEditableBaseUrl) baseUrl.trim() else provider.defaultBaseUrl
+        val config = AiConfig(provider, key, model.trim(), url)
+        keyTestJob?.cancel()
+        keyTest = KeyTest.Running
+        keyTestJob = viewModelScope.launch {
+            keyTest = try {
+                withContext(Dispatchers.IO) { ListingGenerator.create(config).testConnection() }
+                KeyTest.Done(true, "Schlüssel funktioniert, ${config.model} antwortet.")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: ListingException) {
+                KeyTest.Done(false, e.message ?: "Test fehlgeschlagen.")
+            } catch (e: Exception) {
+                KeyTest.Done(false, "Unerwarteter Fehler beim Test (${e.javaClass.simpleName}).")
+            }
+        }
+    }
+
+    /** Verwirft das Testergebnis, z. B. weil sich die Eingaben geändert haben. */
+    fun clearKeyTest() {
+        keyTestJob?.cancel()
+        keyTest = null
     }
 
     /** Dauerhafte Vorgabe zu Stil und Tonalität (z. B. „immer in der Du-Form“). */

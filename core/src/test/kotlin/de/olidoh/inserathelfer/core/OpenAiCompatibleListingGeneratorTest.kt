@@ -105,6 +105,26 @@ class OpenAiCompatibleListingGeneratorTest {
     }
 
     @Test
+    fun `connection test sends a short request without images`() {
+        server.enqueue(completion("OK"))
+        generator().testConnection()
+        val request = server.takeRequest()
+        assertEquals("Bearer key-123", request.getHeader("Authorization"))
+        val body = request.body.readUtf8()
+        assertTrue(body.contains("mistral-medium-2508") && !body.contains("image_url"))
+    }
+
+    @Test
+    fun `connection test reports wrong key, wrong model and wrong address`() {
+        server.enqueue(MockResponse().setResponseCode(401))
+        assertTrue(assertFailsWith<ListingException> { generator().testConnection() }.message!!.contains("ungültig"))
+        server.enqueue(MockResponse().setResponseCode(404))
+        assertTrue(assertFailsWith<ListingException> { generator().testConnection() }.message!!.contains("nicht gefunden"))
+        server.enqueue(MockResponse().setBody("<html>Startseite</html>"))
+        assertTrue(assertFailsWith<ListingException> { generator().testConnection() }.message!!.contains("Basis-URL"))
+    }
+
+    @Test
     fun `factory picks the right implementation`() {
         assertTrue(ListingGenerator.create(AiConfig(AiProvider.CLAUDE, "k")) is ClaudeListingGenerator)
         assertTrue(ListingGenerator.create(AiConfig(AiProvider.LANGDOCK, "k")) is OpenAiCompatibleListingGenerator)

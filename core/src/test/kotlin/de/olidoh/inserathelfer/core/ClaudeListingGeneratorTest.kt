@@ -2,6 +2,8 @@ package de.olidoh.inserathelfer.core
 
 import com.anthropic.client.okhttp.AnthropicOkHttpClient
 import com.anthropic.core.jsonMapper
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -80,6 +82,42 @@ class ClaudeListingGeneratorTest {
         assertTrue(!body.contains("fallbacks"))
         assertTrue(body.contains("Antworte ausschließlich mit einem JSON-Objekt"))
         assertEquals(emptyList(), params._headers().values("anthropic-beta"))
+    }
+
+    @Test
+    fun `connection test accepts an answer and explains errors`() {
+        val server = MockWebServer().apply { start() }
+        try {
+            val generator = ClaudeListingGenerator(" key-123 ", "claude-opus-5-6", server.url("/").toString())
+            fun json(code: Int, body: String) =
+                MockResponse().setResponseCode(code).setHeader("Content-Type", "application/json").setBody(body)
+
+            server.enqueue(
+                json(
+                    200,
+                    """{"id":"m","type":"message","role":"assistant","model":"claude-opus-5-6",
+                       "content":[{"type":"text","text":"OK"}],"stop_reason":"max_tokens","stop_sequence":null,
+                       "usage":{"input_tokens":5,"output_tokens":1}}""",
+                ),
+            )
+            generator.testConnection()
+            val request = server.takeRequest()
+            assertEquals("Bearer key-123", request.getHeader("Authorization"))
+            assertTrue(request.body.readUtf8().contains("\"model\":\"claude-opus-5-6\""))
+
+            server.enqueue(json(401, """{"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"}}"""))
+            assertTrue(assertFailsWith<ListingException> { generator.testConnection() }.message!!.contains("ungültig"))
+            server.enqueue(json(404, """{"type":"error","error":{"type":"not_found_error","message":"model"}}"""))
+            assertTrue(assertFailsWith<ListingException> { generator.testConnection() }.message!!.contains("claude-opus-5-6"))
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    @Test
+    fun `key with invalid characters is reported without showing it`() {
+        val e = assertFailsWith<ListingException> { ClaudeListingGenerator("sk-ant-geheim\nü").testConnection() }
+        assertTrue(e.message!!.contains("ungültige Zeichen") && !e.message!!.contains("geheim"))
     }
 
     @Test

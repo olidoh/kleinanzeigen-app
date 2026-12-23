@@ -20,17 +20,47 @@ class OpenAiCompatibleListingGenerator(
 
     override fun generate(jpegImages: List<ByteArray>, sellerNotes: String, styleGuide: String): ListingDraft {
         require(jpegImages.isNotEmpty()) { "Mindestens ein Foto wird benötigt." }
+        val body = send(buildBody(jpegImages, sellerNotes, styleGuide), " Versteht das Modell ${config.model} Bilder?")
+
+        val choice = mapper.readTree(body).path("choices").path(0)
+        if (choice.path("finish_reason").asText() == "length") {
+            throw ListingException("Die Antwort der KI war unvollständig. Bitte erneut versuchen.")
+        }
+        val content = choice.path("message").path("content").asText("")
+        if (content.isBlank()) throw ListingException("Die KI hat keine Antwort geliefert.")
+        return ListingPrompt.parseDraftJson(content)
+    }
+
+    override fun testConnection() {
+        ListingGenerator.requireUsableKey(config.apiKey)
+        // Ohne Token-Grenze, weil der Parameter dafür je nach Anbieter und Modell anders heißt.
+        val body = send(
+            mapOf(
+                "model" to config.model.trim(),
+                "messages" to listOf(mapOf("role" to "user", "content" to ListingGenerator.TEST_PROMPT)),
+            ),
+            client = http.newBuilder()
+                .readTimeout(30, TimeUnit.SECONDS)
+                .callTimeout(45, TimeUnit.SECONDS)
+                .build(),
+        )
+        // Eine falsche Basis-URL kann auch eine normale Webseite mit Status 200 liefern.
+        val answered = runCatching { mapper.readTree(body).path("choices").size() > 0 }.getOrDefault(false)
+        if (!answered) throw ListingException("Unter dieser Adresse antwortet keine passende KI-Schnittstelle. Bitte Basis-URL prüfen.")
+    }
+
+    /** Schickt die Anfrage und liefert den Antworttext; [rejectHint] ergänzt die Meldung bei abgelehnter Anfrage. */
+    private fun send(content: Map<String, Any>, rejectHint: String = "", client: OkHttpClient = http): String {
         if (config.baseUrl.isBlank()) throw ListingException("Bitte in den Einstellungen eine Basis-URL angeben.")
         if (config.model.isBlank()) throw ListingException("Bitte in den Einstellungen ein Modell angeben.")
 
-        val request = Request.Builder()
-            .url(endpoint())
-            .header("Authorization", "Bearer ${config.apiKey.trim()}")
-            .post(mapper.writeValueAsString(buildBody(jpegImages, sellerNotes, styleGuide)).toRequestBody(JSON))
-            .build()
-
-        val body = try {
-            http.newCall(request).execute().use { response ->
+        return try {
+            val request = Request.Builder()
+                .url(endpoint())
+                .header("Authorization", "Bearer ${config.apiKey.trim()}")
+                .post(mapper.writeValueAsString(content).toRequestBody(JSON))
+                .build()
+            client.newCall(request).execute().use { response ->
                 val text = response.body?.string().orEmpty()
                 when (response.code) {
                     in 200..299 -> text
@@ -39,8 +69,7 @@ class OpenAiCompatibleListingGenerator(
                     404 -> throw ListingException("Modell oder Adresse nicht gefunden. Bitte Modell und Basis-URL prüfen.")
                     429 -> throw ListingException("Zu viele Anfragen oder Guthaben aufgebraucht. Bitte später erneut versuchen.")
                     400, 422 -> throw ListingException(
-                        "Der Anbieter hat die Anfrage abgelehnt. Versteht das Modell ${config.model} Bilder?" +
-                            errorDetail(text),
+                        "Der Anbieter hat die Anfrage abgelehnt." + rejectHint + errorDetail(text),
                     )
                     else -> throw ListingException("Die KI ist gerade nicht erreichbar (Fehler ${response.code}).")
                 }
@@ -50,14 +79,6 @@ class OpenAiCompatibleListingGenerator(
         } catch (e: IllegalArgumentException) {
             throw ListingException("Die Basis-URL ist ungültig.", e)
         }
-
-        val choice = mapper.readTree(body).path("choices").path(0)
-        if (choice.path("finish_reason").asText() == "length") {
-            throw ListingException("Die Antwort der KI war unvollständig. Bitte erneut versuchen.")
-        }
-        val content = choice.path("message").path("content").asText("")
-        if (content.isBlank()) throw ListingException("Die KI hat keine Antwort geliefert.")
-        return ListingPrompt.parseDraftJson(content)
     }
 
     internal fun endpoint(): String = config.baseUrl.trim().trimEnd('/') + "/chat/completions"

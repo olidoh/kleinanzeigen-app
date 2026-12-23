@@ -3,6 +3,7 @@ package de.olidoh.inserathelfer.core
 import com.anthropic.client.AnthropicClient
 import com.anthropic.client.okhttp.AnthropicOkHttpClient
 import com.anthropic.core.JsonValue
+import com.anthropic.core.RequestOptions
 import com.anthropic.errors.AnthropicIoException
 import com.anthropic.errors.AnthropicServiceException
 import com.anthropic.errors.BadRequestException
@@ -17,6 +18,7 @@ import com.anthropic.models.messages.Message
 import com.anthropic.models.messages.MessageCreateParams
 import com.anthropic.models.messages.OutputConfig
 import com.anthropic.models.messages.StopReason
+import java.time.Duration
 import java.util.Base64
 
 /**
@@ -30,6 +32,7 @@ class ClaudeListingGenerator(
     private val client: AnthropicClient,
     private val model: String = DEFAULT_MODEL,
     private val viaAnthropic: Boolean = true,
+    private val apiKey: String? = null,
 ) : ListingGenerator {
     constructor(apiKey: String, model: String = DEFAULT_MODEL, baseUrl: String = ANTHROPIC_BASE_URL) : this(
         AnthropicOkHttpClient.builder()
@@ -38,12 +41,30 @@ class ClaudeListingGenerator(
             .build(),
         model.trim(),
         viaAnthropic = baseUrl.trim().trimEnd('/').ifEmpty { ANTHROPIC_BASE_URL } == ANTHROPIC_BASE_URL,
+        apiKey = apiKey,
     )
 
     override fun generate(jpegImages: List<ByteArray>, sellerNotes: String, styleGuide: String): ListingDraft {
         require(jpegImages.isNotEmpty()) { "Mindestens ein Foto wird benötigt." }
-        val message = try {
-            client.messages().create(buildParams(jpegImages, sellerNotes, styleGuide))
+        return parseMessage(send(buildParams(jpegImages, sellerNotes, styleGuide)))
+    }
+
+    override fun testConnection() {
+        apiKey?.let(ListingGenerator::requireUsableKey)
+        // Ob die Antwort vollständig ist, spielt keine Rolle: Eine Antwort heißt, der Zugang funktioniert.
+        send(
+            MessageCreateParams.builder()
+                .model(model)
+                .maxTokens(16L)
+                .addUserMessage(ListingGenerator.TEST_PROMPT)
+                .build(),
+            RequestOptions.builder().timeout(Duration.ofSeconds(30)).build(),
+        )
+    }
+
+    private fun send(params: MessageCreateParams, options: RequestOptions = RequestOptions.none()): Message =
+        try {
+            client.messages().create(params, options)
         } catch (e: UnauthorizedException) {
             throw ListingException("Der API-Schlüssel ist ungültig. Bitte in den Einstellungen prüfen.", e)
         } catch (e: PermissionDeniedException) {
@@ -59,8 +80,6 @@ class ClaudeListingGenerator(
         } catch (e: AnthropicIoException) {
             throw ListingException("Keine Verbindung zur KI. Bitte Internetverbindung prüfen.", e)
         }
-        return parseMessage(message)
-    }
 
     internal fun buildParams(jpegImages: List<ByteArray>, sellerNotes: String, styleGuide: String = ""): MessageCreateParams {
         val content = buildList {

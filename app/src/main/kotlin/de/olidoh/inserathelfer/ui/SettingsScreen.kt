@@ -38,6 +38,7 @@ import de.olidoh.inserathelfer.core.AiProvenance
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,6 +52,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import de.olidoh.inserathelfer.BuildConfig
+import de.olidoh.inserathelfer.KeyTest
 import de.olidoh.inserathelfer.ListingViewModel
 import de.olidoh.inserathelfer.Screen
 import de.olidoh.inserathelfer.core.AiProvider
@@ -71,6 +73,9 @@ fun SettingsScreen(vm: ListingViewModel) {
     val canSave = (storedKey != null || keyInput.isNotBlank()) &&
         model.isNotBlank() &&
         (!provider.hasEditableBaseUrl || baseUrl.trim().startsWith("https://"))
+
+    // Ein Testergebnis gilt nur für genau die getesteten Eingaben.
+    LaunchedEffect(provider, storedKey, keyInput, model, baseUrl) { vm.clearKeyTest() }
 
     Scaffold(
         topBar = {
@@ -161,6 +166,20 @@ fun SettingsScreen(vm: ListingViewModel) {
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                     modifier = Modifier.fillMaxWidth(),
+                )
+            }
+
+            val test = vm.keyTest
+            OutlinedButton(
+                onClick = { vm.testProvider(provider, keyInput, model, baseUrl) },
+                enabled = canSave && test != KeyTest.Running,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text(if (test == KeyTest.Running) "Teste …" else "Schlüssel testen") }
+            if (test is KeyTest.Done) {
+                Text(
+                    (if (test.ok) "✓ " else "✗ ") + test.message,
+                    color = if (test.ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium,
                 )
             }
 

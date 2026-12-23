@@ -15,7 +15,24 @@ interface ListingGenerator {
      */
     fun generate(jpegImages: List<ByteArray>, sellerNotes: String = "", styleGuide: String = ""): ListingDraft
 
+    /**
+     * Prüft Schlüssel, Modell und Adresse mit einer sehr kurzen Anfrage ohne Fotos.
+     * Kehrt bei Erfolg einfach zurück, sonst [ListingException] mit dem Grund.
+     */
+    fun testConnection()
+
     companion object {
+        const val TEST_PROMPT = "Antworte nur mit: OK"
+
+        /** Ungültige Zeichen (z. B. mitkopierter Text) vor dem Senden abfangen, statt den Schlüssel in einer Fehlermeldung zu zeigen. */
+        internal fun requireUsableKey(apiKey: String) {
+            val key = apiKey.trim()
+            if (key.isEmpty()) throw ListingException("Bitte einen API-Schlüssel eingeben.")
+            if (key.any { it !in '!'..'~' }) {
+                throw ListingException("Der API-Schlüssel enthält ungültige Zeichen. Bitte neu kopieren.")
+            }
+        }
+
         /** Mehr Fotos verbessern das Ergebnis kaum, kosten aber mehr. */
         const val MAX_IMAGES = 5
 
